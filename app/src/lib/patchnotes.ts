@@ -41,6 +41,26 @@ export const KINDS: Record<Kind, { name: Pair; tone: string }> = {
 
 export const UPDATES: Update[] = [
 	{
+		date: '2026-12-13',
+		title: ['Neuer Server: Challenges', 'New server: Challenges'],
+		summary: [
+			'Auf der Minecraft-Seite gibt es jetzt den Challenges-Server mit Live-Status und Statistiken.',
+			'The Minecraft page now lists the Challenges server, with live status and stats.'
+		],
+		tone: 'ender',
+		icon: 'pickaxe',
+		changes: [
+			{
+				area: 'minecraft',
+				kind: 'new',
+				text: [
+					'Challenges unter Grinding: ein Paper-Server mit dem Challenges-Plugin. Du siehst, ob er online ist und wer gerade spielt, dazu Spielzeit, Tode und die Bestenlisten.',
+					'Challenges under Grinding: a Paper server with the Challenges plugin. You see whether it is online and who is playing, plus play time, deaths and the leaderboards.'
+				]
+			}
+		]
+	},
+	{
 		date: '2026-12-05',
 		title: ['Das Portfolio ist da', 'The portfolio is here'],
 		summary: [

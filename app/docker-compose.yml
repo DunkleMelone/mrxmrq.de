@@ -91,6 +91,7 @@ services:
     # One network per Minecraft server so the exporter can ping it
     networks:
       - craftattack1-net
+      - challenges-net
 
     environment:
       STATS_INTERVAL_MINUTES: ${STATS_INTERVAL_MINUTES:-5}
@@ -188,4 +189,7 @@ networks:
         - subnet: 10.91.0.0/29
 
   craftattack1-net:
+    external: true
+
+  challenges-net:
     external: true
