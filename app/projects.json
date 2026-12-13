@@ -22,6 +22,20 @@
 			"active": true
 		},
 		{
+			"slug": "challenges",
+			"name": "Challenges",
+			"short": "CHA",
+			"description": "Paper 26.3 · Challenges-Plugin",
+			"en": { "description": "Paper 26.3 · Challenges plugin" },
+			"group": "grind",
+			"tone": "ender",
+			"world": "minecraft-challenges",
+			"server": { "host": "minecraft-challenges", "port": 25565, "hostPort": 25570 },
+			"preset": "vanilla",
+			"highlights": ["playtime", "deaths"],
+			"download": false
+		},
+		{
 			"slug": "fabric",
 			"name": "Fabric",
 			"short": "FAB",
