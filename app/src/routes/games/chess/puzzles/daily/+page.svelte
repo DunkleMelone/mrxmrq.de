@@ -126,7 +126,7 @@
 	<meta name="description" content={tr('Jeden Tag ein Schach-Puzzle für alle, mit Serie und Bestenliste. Montags leicht, sonntags schwer.', 'A chess puzzle for everyone every day, with streaks and leaderboards. Easy on Mondays, hard on Sundays.')} />
 </svelte:head>
 
-<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')}>
+<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')} fullscreen={!!view}>
 	{#snippet status()}
 		<Stat label={tr('Zeit', 'Time')} value={view ? fmtTime(elapsed, false) : '–'} tone="emerald" live />
 		<Stat label={tr('Fehler', 'Mistakes')} value={view?.run.mistakes ?? 0} />

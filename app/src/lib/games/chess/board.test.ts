@@ -19,7 +19,7 @@ import {
 	timeLabel,
 	type Board
 } from './board.ts';
-import { MASKS, PIECE_TYPES, sprite, SPRITE_SIZE } from './pieces.ts';
+import { PIECE_SIZE, PIECE_TYPES, parts } from './pieces.ts';
 
 /** The board part of a FEN, for comparing with python-chess. */
 function fen(board: Board): string {
@@ -120,13 +120,15 @@ test('clocks and time controls', () => {
 	assert.equal(timeLabel('none'), 'Ohne Uhr');
 });
 
-test('every piece sprite is a full square with an outline', () => {
+test('every piece has a body and stays inside its square', () => {
 	for (const type of PIECE_TYPES) {
-		assert.equal(MASKS[type].length, SPRITE_SIZE, type);
-		for (const row of MASKS[type]) assert.equal(row.length, SPRITE_SIZE, `${type}: ${row}`);
-		const parts = sprite(type);
-		assert.ok(parts.o.length > 0, type);
-		assert.ok(parts.f.length > 0, type);
+		const list = parts(type);
+		assert.ok(list.some((p) => p.kind === 'body'), type);
+		assert.deepEqual(parts(type.toUpperCase()), list, type);
+		for (const part of list) {
+			// absolute coordinates only (circles and rings use relative arcs from an absolute start)
+			const numbers = part.d.startsWith('M') && !part.d.includes('a') ? part.d.match(/-?\d+(\.\d+)?/g)!.map(Number) : [];
+			for (const n of numbers) assert.ok(n >= 0 && n <= PIECE_SIZE, `${type}: ${n}`);
+		}
 	}
-	assert.equal(SPRITE_SIZE, 16);
 });

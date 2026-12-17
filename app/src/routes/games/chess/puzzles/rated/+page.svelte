@@ -148,7 +148,7 @@
 	<meta name="description" content={tr('Schach-Puzzles mit eigener Wertung: steig auf dem Pfad von Holz bis Netherit.', 'Chess puzzles with their own rating: climb the path from Wood to Netherite.')} />
 </svelte:head>
 
-<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')} jumps={false} start={!account.user}>
+<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')} jumps={false} start={!account.user} fullscreen={!!current}>
 	{#snippet status()}
 		<Stat label={tr('Puzzle-Wertung', 'Puzzle rating')} value={account.user ? rating : '–'} tone="emerald" />
 		<Stat label={tr('Stufe', 'Level')} value={account.user ? placeName(placeOf(rating)) : '–'} />

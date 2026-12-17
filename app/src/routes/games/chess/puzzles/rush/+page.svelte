@@ -241,7 +241,7 @@
 	<meta name="description" content={tr('Puzzle Rush: löse so viele Schach-Puzzles wie möglich, bevor die Zeit abläuft oder der dritte Fehler kommt.', 'Puzzle Rush: solve as many chess puzzles as you can before time runs out or the third miss comes.')} />
 </svelte:head>
 
-<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')} jumps={false} start={!account.user}>
+<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')} jumps={false} start={!account.user} fullscreen={!!account.user}>
 	{#snippet status()}
 		<Stat label={tr('Gelöst', 'Solved')} value={rush?.solved ?? 0} tone="redstone" live />
 		{#if left !== null}<Stat label={tr('Zeit', 'Time')} value={clock(left)} live />{/if}

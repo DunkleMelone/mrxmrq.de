@@ -295,7 +295,7 @@
 		)} />
 </svelte:head>
 
-<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')} jumps={false}>
+<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')} jumps={false} fullscreen>
 	{#snippet status()}
 		<Stat label={tr('Gelöst', 'Solved')} value={list ? `${solvedCount}/${list.length}` : '–'} tone={game.tone} />
 		<Stat label={tr('Serie', 'Streak')} value={progress.streak} />
