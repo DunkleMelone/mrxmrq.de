@@ -1,5 +1,5 @@
 """Accounts API of mrxmrq.de: username + password, no e-mail; the browser games' routes come from games.py,
-the Pixel-Quiz (lobbies, WebSocket) from quizroutes.py, chess (lobbies, ranked, tournaments) from chessroutes.py,
+the Pixel-Quiz (lobbies, WebSocket) from quizroutes.py, chess (lobbies, ranked, tournaments) from chessroutes.py, the chess puzzles from chesspuzzles.py,
 Pixel-Pasch (lobbies, tournaments) from paschroutes.py, Stadt, Land, Fluss from slfroutes.py, the short links of Pixel-Link (/s/<code>, /api/links/)
 from linkroutes.py, the Pixel-Kino rooms (watching YouTube together) from kinoroutes.py, Pixel-Ships (naval
 battle for two) from shipsroutes.py, the shared scenes of /aio1/ to /aio3/ from aioroutes.py.
@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field, StrictBool
 
 import aioroutes
 import chessdb
+import chesspuzzles
 import chessroutes
 import db
 import gamify
@@ -128,6 +129,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(games.router)
 app.include_router(quizroutes.router)
+app.include_router(chesspuzzles.router)
 app.include_router(chessroutes.router)
 app.include_router(paschroutes.router)
 app.include_router(shipsroutes.router)

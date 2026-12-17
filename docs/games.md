@@ -357,7 +357,7 @@ A connection shows both IP addresses to each other and to the STUN service, so i
 
 ## Schach
 
-Online chess at `/games/chess/` in three modes: **ranked** (accounts, Elo), **private lobbies** with friends (guests welcome, never rated) and **tournaments** (accounts, 2–4 players, knockout).
+Online chess at `/games/chess/` in three modes: **ranked** (accounts, Elo), **private lobbies** with friends (guests welcome, never rated) and **tournaments** (accounts, 2–4 players, knockout). Next to them the **puzzles** at `/games/chess/puzzles/` (see [Schach-Puzzles](#schach-puzzles)).
 
 ```
 browser ──HTTP /api/chess/…──────────▶ api (chessroutes.py)  lobbies, queue in memory; games, ratings, tournaments in SQLite
@@ -468,7 +468,7 @@ Games and tournaments outlive a deleted account (`ON DELETE SET NULL`): the oppo
 | `app/api/test_chess.py` | rules, Elo, clocks, queue, brackets, storing once, and the API over WebSockets |
 | `src/lib/games/chess/` | `board.ts` (FEN, replay, German notation, texts), `pieces.ts` + `Piece` (pixel pieces drawn from masks), `Board` (click, drag, keyboard, promotion), `PlayerBar`, `MoveList`, `ChessProfile`, `BracketView` (on the shared `Bracket`), `connection.svelte.ts`, `queue.svelte.ts`, `sounds.ts` |
 | `src/lib/games/socket.svelte.ts`, `seats.ts`, `beep.ts`, `Bracket.svelte`, `Podium.svelte`, `MediaToggle.svelte` | shared with the Pixel-Quiz and Pixel-Pasch: reconnecting WebSocket, seat tokens, Web Audio, knockout bracket, podium, the sound and camera switches (pixel speaker and camera) |
-| `src/routes/games/chess/` | hub (`+page`), `play/`, `tournament/`, `player/` |
+| `src/routes/games/chess/` | hub (`+page`), `play/`, `tournament/`, `player/`, `puzzles/` |
 
 The notation is German (K, D, T, L, S). The board snaps to whole sprite pixels (squares in steps of 16 px) where there is room, so the pixel pieces stay sharp.
 
@@ -479,6 +479,16 @@ The notation is German (K, D, T, L, S). The board snaps to whole sprite pixels (
 - One ranked time control (10+5) and one rating for all time controls.
 - No spectators outside tournaments, no chat (voice happens in Discord, as for the quiz).
 
+
+### Schach-Puzzles
+
+Puzzles at `/games/chess/puzzles/`: find the forced mate in 1, 2 or 3 moves, for everyone, no account. Classic mating patterns (back rank, smothered mate, Anastasia, Boden, …) and positions from famous games (the Opera Game, the Immortal Game, Réti–Tartakower, Lasker–Thomas, …).
+
+- **Data**: `app/api/chess-puzzles.json`, built by `app/scripts/build-chess-puzzles.py` (run it with the api's venv after changing its list). For each puzzle the script checks with python-chess that the solution is a mate in exactly the given number of moves, that every solving move before the mate is the only one that still mates in time, and that the defender's replies hold out as long as possible. Positions from games are played from the start, so their FEN (castling rights included) is right.
+- **Checking**: as in the games the browser has no chess rules. `POST /api/chess/puzzles/{id}/moves` gets the solver's moves so far and answers `right` (with the defender's reply, the new position and its legal moves), `wrong` (the position before the move, to try again) or `solved`. Any mate counts as solved, even another one than the stored solution (Lasker–Thomas: `Kd2#` and `O-O-O#`). Nothing is stored on the server.
+- **More**: `GET /api/chess/puzzles` (the list without solutions and the puzzle of the day, one after the other from 17 Dec 2026, `FIRST_DAY`), `GET /api/chess/puzzles/{id}` (the start position), `GET /api/chess/puzzles/{id}/solution` (for the hint, which names the piece to move, and for "show the solution"). Limit: 600 moves per IP in 15 minutes.
+- **Progress** stays in the browser (`chess:puzzles` in local storage): solved puzzles, the streak of puzzles solved without a mistake, hint or the solution, and the best streak. No leaderboard, no coins.
+- **Files**: `app/api/chesspuzzles.py` (routes), `app/api/test_chesspuzzles.py` (every stored solution mates; the API step by step, wrong moves, alternative mates, refusals), `src/routes/games/chess/puzzles/+page.svelte` (on the shared `Board`).
 
 ## Pixel-Pasch
 

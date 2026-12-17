@@ -13,7 +13,7 @@ COPY api/main.py api/web.py api/errors.py api/db.py api/gamedb.py api/security.p
      api/daily.py api/streaks.py api/boards.py api/games.py \
      api/wordle.py api/sudoku.py api/zipgame.py api/minesweeper.py api/snake.py \
      api/rooms.py api/quizboard.py api/quizgame.py api/quizroutes.py \
-     api/knockout.py api/chessrules.py api/chessgame.py api/chessqueue.py api/chesstournament.py api/elo.py api/chessdb.py api/chessroutes.py \
+     api/knockout.py api/chessrules.py api/chessgame.py api/chessqueue.py api/chesstournament.py api/elo.py api/chessdb.py api/chessroutes.py api/chesspuzzles.py api/chess-puzzles.json \
      api/paschrules.py api/paschgame.py api/paschdb.py api/paschroutes.py \
      api/shipsrules.py api/shipsgame.py api/shipsdb.py api/shipsroutes.py \
      api/slfrules.py api/slfgame.py api/slfroutes.py \

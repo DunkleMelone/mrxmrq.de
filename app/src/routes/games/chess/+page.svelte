@@ -256,6 +256,20 @@
 			</form>
 		</section>
 
+		<section class="box mode" aria-labelledby="puzzles-h">
+			<div class="mode-head">
+				<h2 id="puzzles-h" class="h3">{tr('Puzzles', 'Puzzles')}</h2>
+				<span class="chip">{tr('Matt in 1, 2 und 3', 'Mate in 1, 2 and 3')}</span>
+			</div>
+			<p class="soft">
+				{tr(
+					'Finde das erzwungene Matt: klassische Mattbilder und Stellungen aus berühmten Partien, jeden Tag ein Puzzle des Tages. Ohne Konto.',
+					'Find the forced mate: classic mating patterns and positions from famous games, a puzzle of the day every day. No account needed.'
+				)}
+			</p>
+			<a class="btn" data-tone={game.tone} href="/games/chess/puzzles/">{tr('Puzzles lösen', 'Solve puzzles')}</a>
+		</section>
+
 		<section class="box mode" aria-labelledby="cup-h">
 			<div class="mode-head">
 				<h2 id="cup-h" class="h3">{tr('Turnier', 'Tournament')}</h2>

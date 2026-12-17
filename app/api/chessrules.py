@@ -35,10 +35,10 @@ def _side(color: str) -> chess.Color:
 
 
 class Position:
-    """A game from the start position through a list of UCI moves."""
+    """A game from the start position (or `fen`, for the puzzles) through a list of UCI moves."""
 
-    def __init__(self, moves: list[str] | tuple[str, ...] = ()):
-        self.board = chess.Board()
+    def __init__(self, moves: list[str] | tuple[str, ...] = (), fen: str | None = None):
+        self.board = chess.Board(fen) if fen else chess.Board()
         self.uci: list[str] = []
         self.san: list[str] = []
         for move in moves:
