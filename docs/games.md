@@ -466,11 +466,11 @@ Games and tournaments outlive a deleted account (`ON DELETE SET NULL`): the oppo
 | `app/api/chessqueue.py`, `chesstournament.py`, `elo.py` | matchmaking, colours and Armageddon of a tournament match (the bracket is `knockout.py`), rating |
 | `app/api/chessdb.py`, `chessroutes.py` | storage; HTTP, WebSockets, ticker, restore |
 | `app/api/test_chess.py` | rules, Elo, clocks, queue, brackets, storing once, and the API over WebSockets |
-| `src/lib/games/chess/` | `board.ts` (FEN, replay, German notation, texts), `pieces.ts` + `Piece` (32 × 32 pixel pieces in the chunky Staunton shapes of modern chess sites, rasterised from simple shapes and shaded alike), `Board` (click, drag, keyboard, promotion), `PlayerBar`, `MoveList`, `ChessProfile`, `BracketView` (on the shared `Bracket`), `connection.svelte.ts`, `queue.svelte.ts`, `sounds.ts` |
+| `src/lib/games/chess/` | `board.ts` (FEN, replay, German notation, texts), `pieces.ts` + `Piece` (vector pieces in the soft, chunky Staunton shapes of modern chess sites: round parts with a thick outline, light from the left), `Board` (click, drag, keyboard, promotion), `PlayerBar`, `MoveList`, `ChessProfile`, `BracketView` (on the shared `Bracket`), `connection.svelte.ts`, `queue.svelte.ts`, `sounds.ts` |
 | `src/lib/games/socket.svelte.ts`, `seats.ts`, `beep.ts`, `Bracket.svelte`, `Podium.svelte`, `MediaToggle.svelte` | shared with the Pixel-Quiz and Pixel-Pasch: reconnecting WebSocket, seat tokens, Web Audio, knockout bracket, podium, the sound and camera switches (pixel speaker and camera) |
 | `src/routes/games/chess/` | hub (`+page`), `play/`, `tournament/`, `player/`, `puzzles/` |
 
-The notation is German (K, D, T, L, S). The board snaps to whole sprite pixels (squares in steps of 32 px) where there is room, so the pixel pieces stay sharp. Every page with a board (games, puzzles) has a **Vollbild** switch in its head (`GameShell` with `fullscreen`): the stage alone on the whole screen, the board as big as the height allows, clocks and figures still in view; Esc leaves it. Where the browser has no fullscreen for elements (iPhone), the stage covers the page instead.
+The notation is German (K, D, T, L, S). Squares are whole pixels, so the lines between them stay sharp. Every page with a board (games, puzzles) has a **Vollbild** switch in its head (`GameShell` with `fullscreen`): the stage alone on the whole screen, the board as big as the height allows, clocks and figures still in view; Esc leaves it. Where the browser has no fullscreen for elements (iPhone), the stage covers the page instead.
 
 ### Limits
 

@@ -1,234 +1,97 @@
 /**
- * Pixel chess pieces, drawn for this site (no icon set to license): the chunky Staunton shapes of
- * modern chess sites, as 32 × 32 pixel art in the site's Minecraft style. Each piece is a list of
- * simple shapes (polygons, ellipses, rectangles) on that grid; they are rasterised once into pixels
- * and shaded the same way for all pieces: a dark outline around the piece and between its parts
- * (collar, crown, base), light on the left of every part, shade on its right.
+ * Chess pieces drawn for this site (no icon set to license), in the soft, chunky Staunton shapes of
+ * modern chess sites: round parts with a thick dark outline, stacked from the base up. Each piece is
+ * a list of parts on a 45 × 45 grid, drawn in order, so a later part lies over an earlier one:
+ *   'body' – filled and outlined (later parts cover earlier ones, which gives the seams)
+ *   'line' – just a stroke in the outline colour (the bishop's cut, the knight's mane)
+ *   'dot'  – filled with the outline colour (eyes, nostrils)
  */
 
-export const SPRITE_SIZE = 32;
+export const PIECE_SIZE = 45;
 export const PIECE_TYPES = ['k', 'q', 'r', 'b', 'n', 'p'] as const;
 
-type Shape =
-	| { poly: [number, number][] }
-	| { ellipse: [number, number, number, number] } // cx, cy, rx, ry
-	| { rect: [number, number, number, number] }; // x0, y0, x1, y1
-
-/** inner lines drawn over the parts: from, to (pixel centres) */
-type Line = [number, number, number, number];
-
-interface Design {
-	parts: Shape[];
-	/** parts with a line along their lower edge where they sit on an earlier part */
-	seams: number[];
-	lines?: Line[];
-	dots?: [number, number][];
+export type PartKind = 'body' | 'line' | 'dot';
+export interface Part {
+	kind: PartKind;
+	d: string;
 }
 
-const poly = (...points: [number, number][]): Shape => ({ poly: points });
-const ellipse = (cx: number, cy: number, rx: number, ry = rx): Shape => ({ ellipse: [cx, cy, rx, ry] });
-const rect = (x0: number, y0: number, x1: number, y1: number): Shape => ({ rect: [x0, y0, x1, y1] });
+const n = (v: number) => +v.toFixed(2);
 
-// the plinth: a wide foot and a narrower step on it
-const BASE = [rect(5, 26, 27, 29.5), rect(7.5, 23.5, 24.5, 26)];
-// the flared foot of king and queen with its collar
-const SKIRT = [poly([12.5, 18.5], [19.5, 18.5], [23, 23.5], [9, 23.5]), ellipse(16, 18.5, 7.5, 1.9)];
+/** A rectangle with rounded corners. */
+function rect(x0: number, y0: number, x1: number, y1: number, r = 1.2): string {
+	return (
+		`M${n(x0 + r)} ${y0}H${n(x1 - r)}Q${x1} ${y0} ${x1} ${n(y0 + r)}V${n(y1 - r)}Q${x1} ${y1} ${n(x1 - r)} ${y1}` +
+		`H${n(x0 + r)}Q${x0} ${y1} ${x0} ${n(y1 - r)}V${n(y0 + r)}Q${x0} ${y0} ${n(x0 + r)} ${y0}Z`
+	);
+}
 
-export const DESIGNS: Record<string, Design> = {
-	p: {
-		parts: [rect(6.5, 26, 25.5, 29.5), rect(8.5, 23.5, 23.5, 26), poly([13, 15.5], [19, 15.5], [22.5, 23.5], [9.5, 23.5]), ellipse(16, 15.8, 6.8, 2), ellipse(16, 9.6, 5.6)],
-		seams: [1, 2, 3, 4]
-	},
-	r: {
-		parts: [
-			...BASE,
-			poly([10, 12.5], [22, 12.5], [23.5, 23.5], [8.5, 23.5]),
-			rect(7.5, 10, 24.5, 12.5),
-			poly([7, 3.5], [11.5, 3.5], [11.5, 6], [13.8, 6], [13.8, 3.5], [18.2, 3.5], [18.2, 6], [20.5, 6], [20.5, 3.5], [25, 3.5], [25, 10], [7, 10])
-		],
-		seams: [1, 2, 3, 4],
-		lines: [[10, 19, 22, 19]]
-	},
-	b: {
-		parts: [
-			...BASE,
-			poly([13, 17.5], [19, 17.5], [22.5, 23.5], [9.5, 23.5]),
-			ellipse(16, 17.5, 7, 1.9),
-			ellipse(16, 10.8, 5.8, 5.6),
-			poly([11.2, 8.6], [20.8, 8.6], [16, 3.8]),
-			ellipse(16, 3.6, 2)
-		],
-		seams: [1, 2, 3, 4, 6],
-		lines: [[18, 7, 15, 11]]
-	},
-	n: {
-		parts: [
-			...BASE,
-			poly(
-				[9.5, 23.5],
-				[10.5, 20],
-				[13.5, 17.2],
-				[10.5, 16.6],
-				[7.4, 17.2],
-				[5.2, 15.8],
-				[5.6, 13.4],
-				[9.8, 9],
-				[12.4, 6.6],
-				[14.6, 5.6],
-				[15.8, 2.4],
-				[17.6, 5.2],
-				[21, 6.4],
-				[23.8, 10],
-				[25, 15],
-				[24.4, 19.6],
-				[23.6, 23.5]
-			)
-		],
-		seams: [1, 2],
-		lines: [[19, 7.5, 22.5, 14]],
-		dots: [
-			[13, 9.5],
-			[7, 15]
-		]
-	},
-	q: {
-		parts: [
-			...BASE,
-			...SKIRT,
-			poly([10, 17.5], [6.4, 8.2], [11.2, 11.6], [11.8, 5.6], [14.6, 10.6], [16, 4.2], [17.4, 10.6], [20.2, 5.6], [20.8, 11.6], [25.6, 8.2], [22, 17.5]),
-			ellipse(6.9, 7.4, 1.6),
-			ellipse(12, 5.3, 1.6),
-			ellipse(16, 3.8, 1.7),
-			ellipse(20, 5.3, 1.6),
-			ellipse(25.1, 7.4, 1.6)
-		],
-		seams: [1, 2, 3, 4]
-	},
-	k: {
-		parts: [
-			...BASE,
-			...SKIRT,
-			poly([9.6, 17.5], [7.8, 13.6], [8.8, 10.8], [12.2, 9.8], [15, 11.8], [16, 9.8], [17, 11.8], [19.8, 9.8], [23.2, 10.8], [24.2, 13.6], [22.4, 17.5]),
-			rect(14.8, 1.8, 17.2, 10.2),
-			rect(12.6, 3.8, 19.4, 6.2)
-		],
-		seams: [1, 2, 3, 4, 5],
-		lines: [[10, 15, 22, 15]]
-	}
+function ellipse(cx: number, cy: number, rx: number, ry = rx): string {
+	return `M${n(cx - rx)} ${cy}A${rx} ${ry} 0 1 0 ${n(cx + rx)} ${cy}A${rx} ${ry} 0 1 0 ${n(cx - rx)} ${cy}Z`;
+}
+
+const body = (d: string): Part => ({ kind: 'body', d });
+const line = (d: string): Part => ({ kind: 'line', d });
+const dot = (d: string): Part => ({ kind: 'dot', d });
+
+/** The wide foot every piece stands on, plus the step above it. */
+const FOOT = [body(rect(11.5, 33, 33.5, 36.6, 1)), body(rect(9, 36, 36, 40.5, 1.6))];
+
+const PARTS: Record<(typeof PIECE_TYPES)[number], Part[]> = {
+	p: [
+		body('M18 20.5C18 26 14.5 29.5 13 33.5H32C30.5 29.5 27 26 27 20.5Z'),
+		body(rect(10.5, 33, 34.5, 37.2, 1.2)),
+		body(rect(9.5, 36.4, 35.5, 40.5, 1.6)),
+		body(ellipse(22.5, 20.4, 7, 2.3)),
+		body(ellipse(22.5, 13.4, 5.6))
+	],
+	r: [
+		body('M13.4 33.2L14.6 16H30.4L31.6 33.2Z'),
+		...FOOT,
+		body(rect(12, 13, 33, 17, 1)),
+		body('M11.5 13.6V6.6Q11.5 5.8 12.3 5.8H15.7Q16.5 5.8 16.5 6.6V8.8H20.2V6.6Q20.2 5.8 21 5.8H24Q24.8 5.8 24.8 6.6V8.8H28.5V6.6Q28.5 5.8 29.3 5.8H32.7Q33.5 5.8 33.5 6.6V13.6Z')
+	],
+	b: [
+		body('M17.5 28C17.5 30.5 15.5 31.8 14 33.4H31C29.5 31.8 27.5 30.5 27.5 28Z'),
+		...FOOT,
+		body(rect(14.5, 25.4, 30.5, 29, 1.4)),
+		body('M22.5 9.2C15 13.5 13.2 20.5 16 25.6H29C31.8 20.5 30 13.5 22.5 9.2Z'),
+		line('M27.4 13.4L20.6 21.2'),
+		body(ellipse(22.5, 7.6, 2.7))
+	],
+	n: [
+		body(
+			'M14.2 33.4C14.6 30.2 16.6 28.2 18.6 25.4C17 24.6 14.6 25.6 12.8 26.6C10.8 27.6 9 26.2 9.2 24.2' +
+				'C9.4 21.8 11.4 19.4 13 17.2C14.4 15.2 15.6 13.2 17.6 11.6L17 7.2L20.6 9.8' +
+				'C21.4 9.6 22.4 9.5 23.4 9.6L25.6 6.4L26.8 10.6C31.6 13.2 33.8 19.4 33.4 26.2C33.2 29 32.6 31.4 32 33.4Z'
+		),
+		...FOOT,
+		line('M26.8 12.4C29.6 16.2 30.6 21.8 29.6 28'),
+		dot(ellipse(19.4, 15.6, 1.25, 1.5)),
+		dot(ellipse(11.6, 23.8, 0.8, 0.9))
+	],
+	q: [
+		body('M12.6 30L9 15.2L15.6 22L16.2 11.8L20.8 20.6L22.5 9.6L24.2 20.6L28.8 11.8L29.4 22L36 15.2L32.4 30Z'),
+		...FOOT,
+		body(rect(12, 28.8, 33, 33.4, 1.2)),
+		body(ellipse(8.6, 13.4, 2.8)),
+		body(ellipse(16.2, 9.6, 2.8)),
+		body(ellipse(22.5, 7.8, 2.8)),
+		body(ellipse(28.8, 9.6, 2.8)),
+		body(ellipse(36.4, 13.4, 2.8))
+	],
+	k: [
+		body('M20.8 2.4H24.2V4.8H27V8.2H24.2V16H20.8V8.2H18V4.8H20.8Z'),
+		body(
+			'M12.6 29.6C6.6 25.4 6.6 15.6 13.8 14.4C18 13.8 21 15.6 22.5 18.2C24 15.6 27 13.8 31.2 14.4' +
+				'C38.4 15.6 38.4 25.4 32.4 29.6Z'
+		),
+		...FOOT,
+		body(rect(12, 28.6, 33, 33.4, 1.2))
+	]
 };
 
-function inside(shape: Shape, x: number, y: number): boolean {
-	if ('rect' in shape) {
-		const [x0, y0, x1, y1] = shape.rect;
-		return x >= x0 && x < x1 && y >= y0 && y < y1;
-	}
-	if ('ellipse' in shape) {
-		const [cx, cy, rx, ry] = shape.ellipse;
-		return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-	}
-	let hit = false;
-	const p = shape.poly;
-	for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-		const [xi, yi] = p[i];
-		const [xj, yj] = p[j];
-		if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-	}
-	return hit;
+/** The parts of a piece, white or black ('K' and 'k' look the same, only the colours differ). */
+export function parts(type: string): Part[] {
+	return PARTS[type.toLowerCase() as keyof typeof PARTS] ?? [];
 }
-
-/** pixel letters: '.' empty, 'o' outline, 'h' light, 'f' fill, 's' shade */
-export function rasterise(design: Design): string[] {
-	const N = SPRITE_SIZE;
-	// which part covers a pixel (the last one wins), sampled 4 × 4 per pixel
-	const part: number[] = new Array(N * N).fill(-1);
-	for (let y = 0; y < N; y++) {
-		for (let x = 0; x < N; x++) {
-			const votes = new Map<number, number>();
-			for (let sy = 0; sy < 4; sy++) {
-				for (let sx = 0; sx < 4; sx++) {
-					const px = x + (sx + 0.5) / 4;
-					const py = y + (sy + 0.5) / 4;
-					for (let k = design.parts.length - 1; k >= 0; k--) {
-						if (inside(design.parts[k], px, py)) {
-							votes.set(k, (votes.get(k) ?? 0) + 1);
-							break;
-						}
-					}
-				}
-			}
-			let total = 0;
-			let best = -1;
-			let bestVotes = 0;
-			for (const [k, v] of votes) {
-				total += v;
-				if (v > bestVotes || (v === bestVotes && k > best)) [best, bestVotes] = [k, v];
-			}
-			if (total >= 8) part[y * N + x] = best;
-		}
-	}
-	const at = (x: number, y: number) => (x < 0 || y < 0 || x >= N || y >= N ? -1 : part[y * N + x]);
-	const grid: string[][] = Array.from({ length: N }, () => new Array(N).fill('.'));
-	for (let y = 0; y < N; y++) {
-		for (let x = 0; x < N; x++) {
-			const k = at(x, y);
-			if (k < 0) {
-				// the outline: every empty pixel next to the piece (corners included)
-				let edge = false;
-				for (let dy = -1; dy <= 1 && !edge; dy++) for (let dx = -1; dx <= 1 && !edge; dx++) edge = at(x + dx, y + dy) >= 0;
-				if (edge) grid[y][x] = 'o';
-				continue;
-			}
-			// a seam: the lower edge of a part where it sits on an earlier one
-			const below = at(x, y + 1);
-			if (design.seams.includes(k) && below >= 0 && below < k) {
-				grid[y][x] = 'o';
-				continue;
-			}
-			// light from the left: where in its row of this part the pixel is
-			let x0 = x;
-			let x1 = x;
-			while (at(x0 - 1, y) === k) x0--;
-			while (at(x1 + 1, y) === k) x1++;
-			const t = x1 === x0 ? 0.5 : (x - x0) / (x1 - x0);
-			grid[y][x] = x1 - x0 >= 3 && t <= 0.2 ? 'h' : x1 - x0 >= 2 && t >= 0.68 ? 's' : 'f';
-		}
-	}
-	const set = (x: number, y: number) => {
-		if (grid[y]?.[x] && grid[y][x] !== '.' && grid[y][x] !== 'o') grid[y][x] = 'o';
-	};
-	for (const [x0, y0, x1, y1] of design.lines ?? []) {
-		const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-		for (let i = 0; i <= steps; i++) set(Math.round(x0 + ((x1 - x0) * i) / steps), Math.round(y0 + ((y1 - y0) * i) / steps));
-	}
-	for (const [x, y] of design.dots ?? []) set(x, y);
-	return grid.map((row) => row.join(''));
-}
-
-export interface Sprite {
-	/** path data per layer: outline, fill, shade, light */
-	o: string;
-	f: string;
-	s: string;
-	h: string;
-}
-
-/** Pixel rows as path data, runs of one colour joined into one rectangle. */
-function paths(rows: string[]): Sprite {
-	const layers: Record<keyof Sprite, string[]> = { o: [], f: [], s: [], h: [] };
-	rows.forEach((row, y) => {
-		let x = 0;
-		while (x < row.length) {
-			const c = row[x] as keyof Sprite | '.';
-			let end = x + 1;
-			while (end < row.length && row[end] === c) end++;
-			if (c !== '.') layers[c].push(`M${x} ${y}h${end - x}v1h${x - end}z`);
-			x = end;
-		}
-	});
-	return { o: layers.o.join(''), f: layers.f.join(''), s: layers.s.join(''), h: layers.h.join('') };
-}
-
-export const PIXELS: Record<string, string[]> = Object.fromEntries(PIECE_TYPES.map((type) => [type, rasterise(DESIGNS[type])]));
-const SPRITES = Object.fromEntries(PIECE_TYPES.map((type) => [type, paths(PIXELS[type])])) as Record<string, Sprite>;
-
-export const sprite = (type: string): Sprite => SPRITES[type.toLowerCase()];

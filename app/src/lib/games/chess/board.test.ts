@@ -19,7 +19,7 @@ import {
 	timeLabel,
 	type Board
 } from './board.ts';
-import { PIECE_TYPES, PIXELS, sprite, SPRITE_SIZE } from './pieces.ts';
+import { PIECE_SIZE, PIECE_TYPES, parts } from './pieces.ts';
 
 /** The board part of a FEN, for comparing with python-chess. */
 function fen(board: Board): string {
@@ -120,15 +120,14 @@ test('clocks and time controls', () => {
 	assert.equal(timeLabel('none'), 'Ohne Uhr');
 });
 
-test('every piece is a full square of pixels with an outline and room around it', () => {
+test('every piece has a body and stays inside its square', () => {
 	for (const type of PIECE_TYPES) {
-		const rows = PIXELS[type];
-		assert.equal(rows.length, SPRITE_SIZE, type);
-		for (const row of rows) assert.match(row, new RegExp(`^[.ohfs]{${SPRITE_SIZE}}$`), type);
-		// nothing touches the edge: the outline closes all around
-		assert.ok(!/[^.]/.test(rows[0] + rows[SPRITE_SIZE - 1] + rows.map((r) => r[0] + r[SPRITE_SIZE - 1]).join('')), type);
-		const pixels = rows.join('');
-		for (const c of 'ohfs') assert.ok(pixels.includes(c), `${type}: ${c}`);
-		assert.deepEqual(sprite(type.toUpperCase()), sprite(type), type);
+		const list = parts(type);
+		assert.ok(list.some((p) => p.kind === 'body'), type);
+		assert.deepEqual(parts(type.toUpperCase()), list, type);
+		for (const { d } of list) {
+			const numbers = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+			for (const n of numbers) assert.ok(n >= 0 && n <= PIECE_SIZE, `${type}: ${n}`);
+		}
 	}
 });
