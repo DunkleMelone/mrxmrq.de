@@ -51,10 +51,14 @@
 	let refresh = $state(0);
 	let muted = $state(false);
 	let ending = false;
+	/** replaying a missed puzzle after the run: unrated, as often as wanted */
+	let replay = $state<{ ids: string[]; index: number; view: PuzzleView; moves: string[]; status: 'playing' | 'solved' | 'shown' } | null>(null);
+	let replayMessage = $state<{ tone: 'grass' | 'redstone' | 'gold' | null; text: string } | null>(null);
 
 	const view = $derived(run.view as RushView | null);
 	const rush = $derived(view?.puzzle ?? null);
 	const active = $derived(view?.run.status === 'playing');
+	const missed = $derived(rush && !active ? rush.log.filter((e) => !e.ok) : []);
 	const left = $derived.by(() => {
 		if (!view || !rush?.limitMs) return null;
 		const elapsed = active ? view.run.elapsedMs + Math.max(0, ticker.now - run.receivedAt) : (view.run.durationMs ?? rush.limitMs);
@@ -113,7 +117,59 @@
 		}
 	}
 
+	async function openReplay(ids: string[], index: number) {
+		replayMessage = null;
+		try {
+			const start = await api<PuzzleView>(`chess/puzzles/replay/${ids[index]}`);
+			replay = { ids, index, view: start, moves: [], status: 'playing' };
+			play.load(start);
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		} catch (err) {
+			replayMessage = { tone: 'redstone', text: errorText(err) };
+		}
+	}
+
+	async function onReplayMove(uci: string) {
+		const r = replay;
+		if (!r || r.status !== 'playing') return;
+		try {
+			const res = await play.play(uci, (u) => api<MoveOutcome>(`chess/puzzles/replay/${r.ids[r.index]}/moves`, { moves: [...r.moves, u] }), true);
+			if (res.status === 'wrong') {
+				replayMessage = { tone: 'redstone', text: tr('Nicht ganz. Versuch es noch einmal!', 'Not quite. Try again!') };
+				return;
+			}
+			r.moves = [...r.moves, uci];
+			if (res.status === 'solved') {
+				sounds.win();
+				r.status = 'solved';
+				replayMessage = { tone: 'grass', text: tr('Gelöst!', 'Solved!') };
+			} else replayMessage = { tone: 'gold', text: tr('Richtig! Weiter.', 'Right! Keep going.') };
+		} catch (err) {
+			replayMessage = { tone: 'redstone', text: errorText(err) };
+		}
+	}
+
+	async function showReplaySolution() {
+		const r = replay;
+		if (!r) return;
+		try {
+			const sol = await api<{ line: string[]; san: string[] }>(`chess/puzzles/replay/${r.ids[r.index]}/solution`);
+			r.status = 'shown';
+			replayMessage = { tone: null, text: tr('So geht die Lösung.', 'This is the solution.') };
+			play.showLine(r.view, sol.line, sol.san);
+		} catch (err) {
+			replayMessage = { tone: 'redstone', text: errorText(err) };
+		}
+	}
+
+	function closeReplay() {
+		play.stop();
+		replay = null;
+		replayMessage = null;
+	}
+
 	async function start() {
+		replay = null;
 		run = new GameRun<RushPuzzle>('chess-rush', 'free', mode);
 		message = null;
 		try {
@@ -202,6 +258,28 @@
 				<p class="soft">{tr('Deine Rekorde zählen dann auf den Bestenlisten.', 'Your records then count on the leaderboards.')}</p>
 				<a class="btn small" data-tone="redstone" href="/account/">{tr('Anmelden', 'Sign in')}</a>
 			</div>
+		{:else if replay}
+			<PuzzleArena {play} startFen={replay.view.fen} onmove={onReplayMove}>
+				{#snippet info()}
+					<p class="eyebrow">{tr('Nachspielen', 'Replay')} · {replay!.index + 1}/{replay!.ids.length} · {tr('Wertung', 'rating')} {replay!.view.rating}</p>
+					<h2 class="title">{toMove(play.color)}</h2>
+					<p class="soft small">{tr('Ohne Wertung und ohne Uhr, so oft du willst.', 'Unrated and without a clock, as often as you like.')}</p>
+				{/snippet}
+				{#snippet side()}
+					{#if replayMessage}<p class="flash" data-tone={replayMessage.tone ?? undefined} role="status">{replayMessage.text}</p>{/if}
+					<div class="buttons">
+						{#if replay!.status === 'playing'}
+							<button class="btn small" disabled={play.busy} onclick={showReplaySolution}>{tr('Lösung zeigen', 'Show solution')}</button>
+						{:else}
+							<button class="btn small" disabled={play.busy} onclick={() => openReplay(replay!.ids, replay!.index)}>{tr('Nochmal', 'Again')}</button>
+						{/if}
+						{#if replay!.index + 1 < replay!.ids.length}
+							<button class="btn small" data-tone="redstone" disabled={play.busy} onclick={() => openReplay(replay!.ids, replay!.index + 1)}>{tr('Nächstes', 'Next')}</button>
+						{/if}
+						<button class="btn small" onclick={closeReplay}>{tr('Zurück', 'Back')}</button>
+					</div>
+				{/snippet}
+			</PuzzleArena>
 		{:else if !view || !active}
 			<div class="choose box">
 				{#if view && !active && rush}
@@ -213,6 +291,17 @@
 							{#each rush.log as entry, i (i)}<li class:ok={entry.ok} title={`${entry.rating}`}>{entry.ok ? '✓' : '✗'}</li>{/each}
 						</ol>
 					</div>
+					{#if missed.length}
+						<div class="missed">
+							<p class="strong">{tr('Verpasste Puzzles nachspielen', 'Replay the puzzles you missed')}</p>
+							<div class="buttons">
+								{#each missed as entry, i (entry.id)}
+									<button class="btn small" onclick={() => openReplay(missed.map((e) => e.id), i)}>✗ {tr('Wertung', 'rating')} {entry.rating}</button>
+								{/each}
+							</div>
+							{#if replayMessage}<p class="error" role="alert">{replayMessage.text}</p>{/if}
+						</div>
+					{/if}
 				{/if}
 				<div class="modes" role="radiogroup" aria-label={tr('Modus', 'Mode')}>
 					{#each MODES as m (m.id)}
@@ -416,6 +505,21 @@
 
 	.log li.ok {
 		background: var(--grass);
+	}
+
+	.missed {
+		display: grid;
+		gap: 6px;
+	}
+
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 6px;
+	}
+
+	.buttons .btn {
+		margin-block: 0 8px;
 	}
 
 	.play .btn:disabled {

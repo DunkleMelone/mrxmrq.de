@@ -370,22 +370,61 @@ async def get_puzzle(pid: int):
     return {**_summary(data), "position": start_view(puzzle)["position"]}
 
 
-@router.post("/{pid:int}/moves")
-async def check_moves(pid: int, body: MovesBody, request: Request):
+def _check(puzzle: Puzzle, moves: list[str]) -> dict:
     """Checks the newest of the solver's moves; earlier ones must be the solution's."""
-    _limit(request, "move_ip")
-    _data, puzzle = _classic(pid)
-    played = body.moves[:-1]
+    played = moves[:-1]
     for step, move in enumerate(played):
         if 2 * step >= len(puzzle.line) or move != puzzle.line[2 * step]:
             raise ApiError(400, "Dieser Weg ist nicht die Lösung.")
-    result = judge(puzzle, played, body.moves[-1])
-    if result["status"] == "solved" or result["status"] == "wrong":
-        return result
-    return result
+    return judge(puzzle, played, moves[-1])
+
+
+@router.post("/{pid:int}/moves")
+async def check_moves(pid: int, body: MovesBody, request: Request):
+    _limit(request, "move_ip")
+    _data, puzzle = _classic(pid)
+    return _check(puzzle, body.moves)
 
 
 @router.get("/{pid:int}/solution")
 async def classic_solution(pid: int):
     _data, puzzle = _classic(pid)
     return solution(puzzle)
+
+
+# Replaying the puzzles missed in Puzzle Rush, unrated. Only puzzles from the account's own finished
+# runs: a pool puzzle by id for anyone would give away the solution of a puzzle in a running Rush,
+# a rated attempt or the daily (their ids are shown).
+
+REPLAY_RUNS = 200
+
+
+def _replayable(request: Request, pid: str) -> Puzzle:
+    session = current_session(request)
+    if not session:
+        raise ApiError(401, "Puzzle Rush gibt es mit Konto.")
+    puzzle = POOL_BY_ID.get(pid)
+    if puzzle:
+        rows = db._all(
+            "SELECT state FROM runs WHERE game = 'chess-rush' AND user_id = ? AND status != 'playing' ORDER BY started_ms DESC LIMIT ?",
+            session["id"], REPLAY_RUNS,
+        )
+        if any(entry.get("id") == pid for row in rows for entry in json.loads(row["state"]).get("log", [])):
+            return puzzle
+    raise ApiError(404, "Dieses Puzzle kannst du nicht nachspielen.")
+
+
+@router.get("/replay/{pid}")
+async def replay_start(pid: str, request: Request):
+    return start_view(_replayable(request, pid))
+
+
+@router.post("/replay/{pid}/moves")
+async def replay_moves(pid: str, body: MovesBody, request: Request):
+    _limit(request, "move_ip")
+    return _check(_replayable(request, pid), body.moves)
+
+
+@router.get("/replay/{pid}/solution")
+async def replay_solution(pid: str, request: Request):
+    return solution(_replayable(request, pid))

@@ -328,6 +328,35 @@ class RushTest(Api):
         board = alice.get("/api/games/boards/chess-rush-survival").json()
         self.assertEqual((board["rows"][0]["name"], board["rows"][0]["score"]), ("Alice", 7))
 
+    def test_missed_puzzles_can_be_replayed_after_the_run(self):
+        dana = self.user("Dana")
+        run = self.start(dana, "survival")
+        missed = run["puzzle"]["puzzle"]["id"]
+        run = self.miss_current(dana, run)
+        running = run["puzzle"]["puzzle"]["id"]
+        # not while the run goes on: the ids of a running run would give the solutions away
+        self.assertEqual(dana.get(f"/api/chess/puzzles/replay/{missed}").status_code, 404)
+        self.assertEqual(dana.get(f"/api/chess/puzzles/replay/{running}/solution").status_code, 404)
+        run = self.miss_current(dana, run)
+        run = self.miss_current(dana, run)
+        self.assertEqual(run["run"]["status"], "done")
+        start = dana.get(f"/api/chess/puzzles/replay/{missed}").json()
+        self.assertEqual(start["id"], missed)
+        self.assertIsNotNone(start["setup"])
+        line = chesspuzzles.POOL_BY_ID[missed].line
+        wrong = dana.post(f"/api/chess/puzzles/replay/{missed}/moves", json={"moves": [wrong_move(start, line[0])]}).json()
+        self.assertEqual(wrong["status"], "wrong")
+        moves = []
+        for i in range(0, len(line), 2):
+            moves.append(line[i])
+            res = dana.post(f"/api/chess/puzzles/replay/{missed}/moves", json={"moves": moves}).json()
+        self.assertEqual(res["status"], "solved")
+        self.assertEqual(dana.get(f"/api/chess/puzzles/replay/{missed}/solution").json()["line"], list(line))
+        # only one's own runs, only with an account
+        self.assertEqual(self.user("Emil").get(f"/api/chess/puzzles/replay/{missed}").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/chess/puzzles/replay/{missed}").status_code, 401)
+        self.assertEqual(dana.get("/api/chess/puzzles/replay/nichtda").status_code, 404)
+
     def test_the_clock_is_the_servers(self):
         bob = self.user("Bob")
         run = self.start(bob, "3")
