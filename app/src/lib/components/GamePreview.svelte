@@ -305,7 +305,7 @@
 	/* ----- chess ----- */
 	.chess {
 		display: grid;
-		/* 32px squares (64 large) */
+		/* 32px squares (64 large): the 32-pixel pieces at whole pixels */
 		grid-template-columns: repeat(4, calc(var(--cell) * 8 / 3));
 		box-shadow: 0 0 0 var(--px) var(--night-fg);
 	}
