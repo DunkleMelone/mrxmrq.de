@@ -263,8 +263,8 @@
 			</div>
 			<p class="soft">
 				{tr(
-					'Finde das erzwungene Matt: klassische Mattbilder und Stellungen aus berühmten Partien, jeden Tag ein Puzzle des Tages. Ohne Konto.',
-					'Find the forced mate: classic mating patterns and positions from famous games, a puzzle of the day every day. No account needed.'
+					'Finde den besten Zug: das Puzzle des Tages für alle, gewertete Puzzles auf dem Pfad von Holz bis Netherit, Puzzle Rush gegen die Uhr und klassische Mattbilder.',
+					'Find the best move: the puzzle of the day for everyone, rated puzzles on the path from Wood to Netherite, Puzzle Rush against the clock and classic mates.'
 				)}
 			</p>
 			<a class="btn" data-tone={game.tone} href="/games/chess/puzzles/">{tr('Puzzles lösen', 'Solve puzzles')}</a>

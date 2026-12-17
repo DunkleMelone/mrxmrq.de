@@ -437,6 +437,36 @@ MIGRATIONS = [
     );
     CREATE INDEX rl_rounds_user ON rl_rounds(user_id, id);
     """,
+    # rated chess puzzles (chesspuzzles.py): a puzzle rating per account and every attempt; the
+    # puzzle itself is copied into the attempt, so a later pool never changes a past one
+    """
+    CREATE TABLE chess_puzzle_ratings (
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        rating INTEGER NOT NULL,
+        peak INTEGER NOT NULL,
+        solved INTEGER NOT NULL DEFAULT 0,
+        failed INTEGER NOT NULL DEFAULT 0,
+        streak INTEGER NOT NULL DEFAULT 0,
+        best_streak INTEGER NOT NULL DEFAULT 0,
+        updated_ms INTEGER NOT NULL
+    );
+    CREATE INDEX chess_puzzle_ratings_board ON chess_puzzle_ratings(rating);
+    CREATE TABLE chess_puzzle_attempts (
+        id INTEGER PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        puzzle_id TEXT NOT NULL,
+        puzzle TEXT NOT NULL,
+        puzzle_rating INTEGER NOT NULL,
+        rating_before INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        moves TEXT NOT NULL,
+        delta INTEGER,
+        started_ms INTEGER NOT NULL,
+        finished_ms INTEGER
+    );
+    CREATE INDEX chess_puzzle_attempts_user ON chess_puzzle_attempts(user_id, id);
+    CREATE UNIQUE INDEX chess_puzzle_attempts_open ON chess_puzzle_attempts(user_id) WHERE status = 'open';
+    """,
 ]
 
 

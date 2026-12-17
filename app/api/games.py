@@ -19,6 +19,8 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field, StrictBool
 
 import boards
+import chessdaily
+import chessrush
 import daily
 import db
 import gamedb
@@ -38,7 +40,7 @@ log = logging.getLogger("uvicorn.error")
 
 router = APIRouter(prefix="/api/games")
 
-GAMES = {g.ID: g for g in (wordle, sudoku, zipgame, minesweeper, snake)}
+GAMES = {g.ID: g for g in (wordle, sudoku, zipgame, minesweeper, snake, chessdaily, chessrush)}
 DAILY_GAMES = ("wordle", "sudoku", "puzzles", "pixelsweeper")
 TOKEN_HEADER = "x-run-token"
 
@@ -116,6 +118,18 @@ class Sweep(BaseModel):
     moves: list[str] = Field(max_length=minesweeper.MOVES_MAX)
 
 
+class ChessMove(BaseModel):
+    uci: str | None = Field(default=None, min_length=4, max_length=5)
+    # the puzzle of the day: name the piece to move (counts as a hint)
+    hint: StrictBool = False
+
+
+class RushMove(BaseModel):
+    uci: str | None = Field(default=None, min_length=4, max_length=5)
+    # stop the run now (it keeps its score)
+    end: StrictBool = False
+
+
 class SnakeEnd(BaseModel):
     inputs: str = Field(max_length=60_000)
     ticks: int
@@ -191,6 +205,7 @@ def housekeeping(force: bool = False) -> None:
     _last_cleanup = time.monotonic()
     now = daily.now_ms()
     db.purge_sessions()
+    settle_rushes(now)
     gamedb.abandon_stale(daily.today(), now - ENDLESS_IDLE_MS, now - FREE_IDLE_MS)
     gamedb.purge_guests(now - boards.GUEST_DAYS * 24 * 3600_000)
     gamify.catch_up()
@@ -344,6 +359,10 @@ def start(game_id: str, body: Start, request: Request):
 
     if game is snake and user_id is None:
         raise ApiError(401, "Ohne Konto zählt Snake nur in deinem Browser.")
+    if game is chessrush:
+        if user_id is None:
+            raise ApiError(401, "Puzzle Rush gibt es mit Konto.")
+        settle_rushes(daily.now_ms(), user_id)
 
     day = daily.today()
     key = (wordle.daily_key(day, lang) if game is wordle else game.daily_key(day)) if body.mode == "daily" else None
@@ -355,7 +374,10 @@ def start(game_id: str, body: Start, request: Request):
             if run := gamedb.open_run(user_id, game.ID, "free", difficulty):
                 if not body.new:
                     return present(run)
-                finish(run, "abandoned", json.loads(run["state"]))
+                if game is chessrush:  # a new rush ends the old one with what it had
+                    _end_rush(run, json.loads(run["state"]), daily.now_ms())
+                else:
+                    finish(run, "abandoned", json.loads(run["state"]))
     else:
         if run := _guest_resume(body.resume, game.ID, body.mode, key):
             return going(run)
@@ -387,6 +409,8 @@ def start(game_id: str, body: Start, request: Request):
     elif game is sudoku:
         key, data = _free_sudoku(difficulty)
         state = sudoku.initial_state(data)
+    elif game is chessrush:  # the clock starts now: the run is created by the start button
+        key, state = f"{chessrush.ID}:{secrets.token_hex(8)}", chessrush.new_state(difficulty, secrets.randbits(32))
     elif sweeping:  # the board lives in the run, nobody else plays it
         key, state = f"{minesweeper.ID}:free:{secrets.token_hex(8)}", minesweeper.free_state(difficulty, body.reveal)
     else:  # Snake: a fresh board for every round
@@ -439,8 +463,8 @@ def give_up(run_id: str, request: Request, body: Moves | None = None):
     """Ends a puzzle without solving it; the solution is shown, it counts as not solved."""
     with db.transaction():
         run = owned_run(request, run_id)
-        if run["game"] == snake.ID:
-            raise ApiError(400, "Snake endet von selbst.")
+        if run["game"] in (snake.ID, chessrush.ID):
+            raise ApiError(400, "Dieses Spiel endet von selbst.")
         playing(run)
         state = json.loads(run["state"])
         metrics = {}
@@ -741,6 +765,80 @@ def end_snake(run_id: str, body: SnakeEnd, request: Request):
     return present(run, result=result)
 
 
+# ---------- chess puzzles ----------
+
+
+@router.post("/runs/{run_id}/chess")
+def chess_move(run_id: str, body: ChessMove, request: Request):
+    """The puzzle of the day: a move (a wrong one is a mistake, the position stays) or a hint."""
+    with db.transaction():
+        run = owned_run(request, run_id)
+        if run["game"] != chessdaily.ID:
+            raise ApiError(400, "Nur beim Schach-Puzzle des Tages.")
+        playing(run)
+        data = _puzzle_of(run)
+        state = json.loads(run["state"])
+        now = daily.now_ms()
+        if body.hint:
+            square = chessdaily.hint_square(state, data)
+            gamedb.save_state(run["id"], state, now, hints=(run["hints"] or 0) + 1)
+            return present(gamedb.run(run["id"]), hint=square)
+        if not body.uci:
+            raise ApiError(400, "Hier fehlt der Zug.")
+        result = chessdaily.move(state, data, body.uci)
+        if result["status"] == "solved":
+            run = finish(run, "won", state)
+        else:
+            counters = {"mistakes": (run["mistakes"] or 0) + 1} if result["status"] == "wrong" else {}
+            gamedb.save_state(run["id"], state, now, **counters)
+            run = gamedb.run(run["id"])
+    return present(run, result=result)
+
+
+def _end_rush(run: sqlite3.Row, state: dict, at_ms: int) -> sqlite3.Row:
+    """Ends a rush with its score; a timed one never counts past its deadline."""
+    end = chessrush.deadline(run["started_ms"], run["difficulty"])
+    at_ms = min(at_ms, end) if end is not None else at_ms
+    return finish(run, "done", state, score=state["solved"], mistakes=state["strikes"], duration_ms=max(0, at_ms - run["started_ms"]))
+
+
+def settle_rushes(now: int, user_id: int | None = None) -> None:
+    """Rush runs whose time is up (or, survival, that nobody plays any more) end with their score."""
+    who, args = ("AND user_id = ?", [user_id]) if user_id is not None else ("", [])
+    for run in db._all(f"SELECT * FROM runs WHERE game = ? AND status = 'playing' {who}", chessrush.ID, *args):
+        end = chessrush.deadline(run["started_ms"], run["difficulty"])
+        if (end is not None and now > end + chessrush.GRACE_MS) or (end is None and now - run["seen_ms"] > chessrush.IDLE_MS):
+            with db.transaction():
+                _end_rush(run, json.loads(run["state"]), now if end is None else end)
+
+
+@router.post("/runs/{run_id}/rush")
+def rush_move(run_id: str, body: RushMove, request: Request):
+    """Puzzle Rush: a move, or stopping. A move after the deadline ends the run instead."""
+    with db.transaction():
+        run = owned_run(request, run_id)
+        if run["game"] != chessrush.ID:
+            raise ApiError(400, "Nur bei Puzzle Rush.")
+        if run["status"] != "playing":
+            return present(run, result={"status": "over"})
+        state = json.loads(run["state"])
+        now = daily.now_ms()
+        end = chessrush.deadline(run["started_ms"], run["difficulty"])
+        if end is not None and now > end + chessrush.GRACE_MS:
+            return present(_end_rush(run, state, end), result={"status": "time"})
+        if body.end:
+            return present(_end_rush(run, state, now), result={"status": "ended"})
+        if not body.uci:
+            raise ApiError(400, "Hier fehlt der Zug.")
+        result = chessrush.move(state, body.uci)
+        if chessrush.over(state):
+            run = _end_rush(run, state, now)
+        else:
+            gamedb.save_state(run["id"], state, now, score=state["solved"], mistakes=state["strikes"])
+            run = gamedb.run(run["id"])
+    return present(run, result=result)
+
+
 # ---------- statistics ----------
 
 
@@ -823,6 +921,16 @@ def stats(game_id: str, request: Request):
         }
     if game is minesweeper:
         out["minesweeper"] = _sweeper_stats(gamedb.run_totals(session["id"], game.ID))
+    if game is chessrush:
+        done = [r for r in runs if r["status"] == "done"]
+        out["rush"] = {
+            mode: {
+                "games": sum(1 for r in done if r["difficulty"] == mode),
+                "best": max((r["score"] for r in done if r["difficulty"] == mode), default=None),
+                "recent": [{"score": r["score"], "at": r["finished_ms"]} for r in done if r["difficulty"] == mode][:10],
+            }
+            for mode in chessrush.DIFFICULTIES
+        }
     if game is snake:
         done = [r for r in runs if r["status"] == "done"]
         out["snake"] = {

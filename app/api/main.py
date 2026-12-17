@@ -385,6 +385,7 @@ def export(request: Request):
         "sitzungen": [{"angemeldetAm": s["created_at"], "gueltigBis": s["expires_at"]} for s in db.user_sessions(user["id"])],
         "spiele": games.export(user["id"]),
         "schach": chessdb.export(user["id"]),
+        "schachPuzzles": chesspuzzles.export(user["id"]),
         "pixelPasch": paschdb.export(user["id"]),
         "pixelShips": shipsdb.export(user["id"]),
         "kurzlinks": linkdb.export(user["id"]),

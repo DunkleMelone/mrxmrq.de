@@ -27,7 +27,7 @@ Unlike my other projects, this one is vibe coded, see [How this was built](#how-
 | Section | Route | Status |
 |---|---|---|
 | Portfolio | `/` | live: a scroll walk through my main projects, from Galaxy Wars to Remote Control; every picture puts itself together while scrolling |
-| Games | `/games/` | live: Wordle, Sudoku, the logic puzzle Zip, Pixelsweeper and Snake (`/games/<id>/`) with daily puzzles, streaks and leaderboards; the Pixel-Quiz (`/games/pixel-quiz/`), a quiz show with lobbies, buzzer and optional cameras; Schach (`/games/chess/`) with ranked games, private lobbies, tournaments and mate puzzles (`/games/chess/puzzles/`); Pixel-Pasch (`/games/pixel-pasch/`), dice for up to four, with lobbies and knockout tournaments; Stadt, Land, Fluss (`/games/stadt-land-fluss/`) with custom categories and a vote on every answer |
+| Games | `/games/` | live: Wordle, Sudoku, the logic puzzle Zip, Pixelsweeper and Snake (`/games/<id>/`) with daily puzzles, streaks and leaderboards; the Pixel-Quiz (`/games/pixel-quiz/`), a quiz show with lobbies, buzzer and optional cameras; Schach (`/games/chess/`) with ranked games, private lobbies, tournaments and puzzles (`/games/chess/puzzles/`: puzzle of the day, rated puzzles on a path, Puzzle Rush, classics); Pixel-Pasch (`/games/pixel-pasch/`), dice for up to four, with lobbies and knockout tournaments; Stadt, Land, Fluss (`/games/stadt-land-fluss/`) with custom categories and a vote on every answer |
 | Konto | `/account/` | live: sign-up and login with username + password (no e-mail), settings, data export, deletion |
 | Impressum, Datenschutz | `/impressum/`, `/datenschutz/` | texts written; operator details only in `app/.env` (the production build stops until they are filled in) |
 | Minecraft | `/minecraft/` | live: project list, leaderboards, fun facts, events, per-player stats, world downloads |
@@ -154,6 +154,7 @@ Large parts of this project were written with AI assistance (Claude). I came up 
 - Player heads from [mc-heads.net](https://mc-heads.net), cached by the exporter
 - German block, item, mob, advancement and death message names from Mojang's language files (`app/stats-exporter/minecraft-de.json`)
 - Design inspired by [craftattack.one](https://craftattack.one/stats/)
+- Chess puzzles of the day, rated puzzles and Puzzle Rush from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), a selection in `app/api/chess-puzzle-pool.tsv`
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 

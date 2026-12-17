@@ -1,287 +1,42 @@
 <script lang="ts">
-	import { i18n, tr } from '$lib/i18n';
-	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
-	import { api, errorText } from '$lib/account.svelte';
+	import { tr } from '$lib/i18n';
+	import { account, api } from '$lib/account.svelte';
 	import { getGame } from '$lib/games';
-	import { applyUci, germanSan, kingSquare, parseFen, PIECE_NAMES, squareIndex, type Board as BoardType } from '$lib/games/chess/board';
-	import Board from '$lib/games/chess/Board.svelte';
-	import { isMuted, setMuted, sounds } from '$lib/games/chess/sounds';
-	import type { Color, PositionView } from '$lib/games/chess/types';
-	import GameShell from '$lib/games/GameShell.svelte';
-	import MediaToggle from '$lib/games/MediaToggle.svelte';
-	import Stat from '$lib/games/Stat.svelte';
-	import BandDeco from '$lib/minecraft/BandDeco.svelte';
+	import PuzzlePath from '$lib/games/chess/PuzzlePath.svelte';
+	import { fmtCountdown } from '$lib/games/format';
+	import McHero from '$lib/minecraft/McHero.svelte';
 	import { reveal } from '$lib/minecraft/reveal';
 
 	/**
-	 * Chess puzzles: find the forced mate. The server checks every move (as in the games: the
-	 * browser has no chess rules) and answers with the defender's reply; progress (solved puzzles,
-	 * the streak without mistakes) stays in this browser. The puzzle comes from ?p=<id>, without
-	 * one the daily puzzle.
+	 * The puzzle hub: the puzzle of the day, rated puzzles on the path, Puzzle Rush and the
+	 * classics, with what the visitor has done in each.
 	 */
-	const game = getGame('chess')!;
+	const chess = getGame('chess')!;
 
-	interface Summary {
-		id: number;
-		name: [string, string];
-		source: string | null;
-		mate: number;
-		color: Color;
-	}
-	interface Detail extends Summary {
-		position: PositionView;
-	}
-	interface MoveResult {
-		status: 'right' | 'wrong' | 'solved';
-		san: string;
-		reply?: { uci: string; san: string };
-		position: PositionView;
-	}
-
-	const KEY = 'chess:puzzles';
-	interface Progress {
-		solved: number[];
-		streak: number;
-		best: number;
-	}
-
-	function loadProgress(): Progress {
-		try {
-			const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-			return { solved: Array.isArray(raw.solved) ? raw.solved.filter(Number.isInteger) : [], streak: Number(raw.streak) || 0, best: Number(raw.best) || 0 };
-		} catch {
-			return { solved: [], streak: 0, best: 0 };
-		}
-	}
-
-	let progress = $state<Progress>({ solved: [], streak: 0, best: 0 });
-	$effect(() => {
-		progress = loadProgress();
-	});
-	function saveProgress() {
-		try {
-			localStorage.setItem(KEY, JSON.stringify(progress));
-		} catch {
-			// private mode: progress lasts this visit
-		}
-	}
-
-	let list = $state<Summary[] | null>(null);
-	let dailyId = $state<number | null>(null);
-	let loadError = $state<string | null>(null);
-	let filter = $state<number | 0>(0);
-
-	let puzzle = $state<Detail | null>(null);
-	let position = $state<PositionView | null>(null);
-	let board = $state<BoardType>([]);
-	let lastMove = $state<[number, number] | null>(null);
-	/** the solver's accepted moves so far (UCI), sent with every new one */
-	let played = $state<string[]>([]);
-	/** all moves on the board so far, in SAN */
-	let moves = $state<string[]>([]);
-	let phase = $state<'play' | 'busy' | 'solved' | 'shown'>('play');
-	let message = $state<{ tone: 'grass' | 'redstone' | 'gold' | null; text: string } | null>(null);
-	/** a mistake, a hint or the solution: solving it no longer counts for the streak */
-	let helped = $state(false);
-	let hint = $state<string | null>(null);
-	let muted = $state(false);
-	let boardSize = $state(0);
-	let timers: ReturnType<typeof setTimeout>[] = [];
-
-	const sorted = $derived(list ? [...list].sort((a, b) => a.mate - b.mate || a.id - b.id) : []);
-	const shown = $derived(filter ? sorted.filter((p) => p.mate === filter) : sorted);
-	const legal = $derived(phase === 'play' && position ? position.legal : []);
-	const inCheck = $derived(position?.check && phase !== 'shown' ? kingSquare(board, position.turn) : null);
-	const solvedCount = $derived(list ? list.filter((p) => progress.solved.includes(p.id)).length : 0);
-	const nextId = $derived.by(() => {
-		if (!puzzle || !sorted.length) return null;
-		const at = sorted.findIndex((p) => p.id === puzzle!.id);
-		const after = [...sorted.slice(at + 1), ...sorted.slice(0, at)];
-		return (after.find((p) => !progress.solved.includes(p.id)) ?? after[0])?.id ?? null;
-	});
-
-	const name = (p: Summary) => (i18n.lang === 'en' ? p.name[1] : p.name[0]);
-	const colorName = (c: Color) => (c === 'white' ? tr('Weiß', 'White') : tr('Schwarz', 'Black'));
-	const task = (p: Summary) =>
-		p.mate === 1
-			? tr(`${colorName(p.color)} zieht und setzt matt`, `${colorName(p.color)} to move and mate`)
-			: tr(`${colorName(p.color)} zieht und setzt in ${p.mate} Zügen matt`, `${colorName(p.color)} to move and mate in ${p.mate}`);
+	let rated = $state<{ rating: number; peak: number; solved: number; failed: number } | null>(null);
+	let rush = $state<Record<string, { best: number | null }> | null>(null);
+	let today = $state<{ status: string | null; streak: number; nextAt: number; serverNow: number } | null>(null);
+	let pool = $state<number | null>(null);
 
 	$effect(() => {
-		muted = isMuted();
-		api<{ puzzles: Summary[]; daily: number }>('chess/puzzles')
-			.then((res) => {
-				list = res.puzzles;
-				dailyId = res.daily;
-			})
-			.catch((err) => (loadError = errorText(err)));
+		api<{ pool: number }>('chess/puzzles')
+			.then((res) => (pool = res.pool))
+			.catch(() => {});
 	});
-
-	// the puzzle of the address, or the daily one
 	$effect(() => {
-		const wanted = Number(page.url.searchParams.get('p')) || dailyId;
-		if (wanted && wanted !== puzzle?.id) open(wanted);
+		void account.user;
+		if (!account.ready) return;
+		api<{ run: { status: string } | null; streak?: { current: number }; nextAt: number; serverNow: number }>('games/chess-daily/start', { mode: 'daily', peek: true })
+			.then((res) => (today = { status: res.run?.status ?? null, streak: res.streak?.current ?? 0, nextAt: res.nextAt, serverNow: res.serverNow }))
+			.catch(() => {});
+		if (!account.user) return;
+		api<typeof rated>('chess/puzzles/rated')
+			.then((res) => (rated = res))
+			.catch(() => {});
+		api<{ rush: Record<string, { best: number | null }> }>('games/chess-rush/stats')
+			.then((res) => (rush = res.rush))
+			.catch(() => {});
 	});
-	$effect(() => () => clearTimers());
-
-	function clearTimers() {
-		timers.forEach(clearTimeout);
-		timers = [];
-	}
-	const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
-	const squares = (uci: string): [number, number] => [squareIndex(uci.slice(0, 2)), squareIndex(uci.slice(2, 4))];
-
-	async function open(id: number) {
-		clearTimers();
-		try {
-			const detail = await api<Detail>(`chess/puzzles/${id}`);
-			puzzle = detail;
-			helped = false;
-			reset();
-			loadError = null;
-		} catch (err) {
-			loadError = errorText(err);
-		}
-	}
-
-	function reset() {
-		if (!puzzle) return;
-		clearTimers();
-		position = puzzle.position;
-		board = parseFen(puzzle.position.fen);
-		lastMove = null;
-		played = [];
-		moves = [];
-		phase = 'play';
-		message = null;
-		hint = null;
-	}
-
-	function choose(id: number) {
-		goto(`?p=${id}`, { noScroll: true, keepFocus: true });
-	}
-
-	function moveSound(san: string) {
-		if (san.includes('+') || san.includes('#')) sounds.check();
-		else if (san.includes('x')) sounds.capture();
-		else sounds.move();
-	}
-
-	async function onmove(uci: string) {
-		if (!puzzle || !position || phase !== 'play') return;
-		const before = board;
-		const beforeLast = lastMove;
-		phase = 'busy';
-		hint = null;
-		board = applyUci(board, uci);
-		lastMove = squares(uci);
-		let res: MoveResult;
-		try {
-			res = await api<MoveResult>(`chess/puzzles/${puzzle.id}/moves`, { moves: [...played, uci] });
-		} catch (err) {
-			board = before;
-			lastMove = beforeLast;
-			phase = 'play';
-			message = { tone: 'redstone', text: errorText(err) };
-			return;
-		}
-		moveSound(res.san);
-		if (res.status === 'wrong') {
-			helped = true;
-			progress.streak = 0;
-			saveProgress();
-			message = { tone: 'redstone', text: tr(`${germanSan(res.san)} ist nicht die Lösung. Versuch es noch einmal!`, `${res.san} is not the solution. Try again!`) };
-			later(700, () => {
-				board = before;
-				lastMove = beforeLast;
-				position = res.position;
-				phase = 'play';
-			});
-			return;
-		}
-		played = [...played, uci];
-		moves = [...moves, res.san];
-		if (res.status === 'solved') {
-			position = res.position;
-			phase = 'solved';
-			sounds.win();
-			if (!progress.solved.includes(puzzle.id)) progress.solved = [...progress.solved, puzzle.id];
-			if (!helped) {
-				progress.streak += 1;
-				progress.best = Math.max(progress.best, progress.streak);
-			}
-			saveProgress();
-			message = { tone: 'grass', text: helped ? tr('Schachmatt! Gelöst.', 'Checkmate! Solved.') : tr('Schachmatt! Auf Anhieb gelöst.', 'Checkmate! Solved at the first try.') };
-			return;
-		}
-		message = { tone: 'gold', text: tr('Richtig! Weiter so.', 'Right! Keep going.') };
-		const reply = res.reply!;
-		later(450, () => {
-			board = applyUci(board, reply.uci);
-			lastMove = squares(reply.uci);
-			moves = [...moves, reply.san];
-			position = res.position;
-			moveSound(reply.san);
-			phase = 'play';
-		});
-	}
-
-	async function showHint() {
-		if (!puzzle || phase !== 'play') return;
-		try {
-			const res = await api<{ line: string[] }>(`chess/puzzles/${puzzle.id}/solution`);
-			const next = res.line[played.length * 2];
-			const from = next.slice(0, 2);
-			const type = board[squareIndex(from)].toLowerCase();
-			helped = true;
-			hint = tr(`Zieh mit ${type === 'q' ? 'der' : 'dem'} ${PIECE_NAMES[type]} von ${from}.`, `Move the ${PIECE_NAMES[type]} on ${from}.`);
-		} catch (err) {
-			message = { tone: 'redstone', text: errorText(err) };
-		}
-	}
-
-	async function showSolution() {
-		if (!puzzle) return;
-		let res: { line: string[]; san: string[] };
-		try {
-			res = await api<{ line: string[]; san: string[] }>(`chess/puzzles/${puzzle.id}/solution`);
-		} catch (err) {
-			message = { tone: 'redstone', text: errorText(err) };
-			return;
-		}
-		reset();
-		helped = true;
-		phase = 'shown';
-		message = { tone: null, text: tr('So geht die Lösung.', 'This is the solution.') };
-		res.line.forEach((uci, i) =>
-			later(700 * (i + 1), () => {
-				board = applyUci(board, uci);
-				lastMove = squares(uci);
-				moves = [...moves, res.san[i]];
-				moveSound(res.san[i]);
-			})
-		);
-	}
-
-	function toggleSound() {
-		muted = !muted;
-		setMuted(muted);
-	}
-
-	/** "1. Sf7#" or "1… Dh4#": move numbers count from the solver's first move */
-	const numbered = $derived.by(() => {
-		if (!puzzle) return [];
-		const black = puzzle.color === 'black';
-		return moves.map((san, i) => {
-			const mine = i % 2 === 0;
-			const n = Math.floor(i / 2) + 1;
-			const prefix = mine ? `${n}${black ? '…' : '.'} ` : '';
-			return { text: prefix + germanSan(san), mine };
-		});
-	});
-
-	const FILTERS = [0, 1, 2, 3] as const;
 </script>
 
 <svelte:head>
@@ -289,186 +44,125 @@
 	<meta
 		name="description"
 		content={tr(
-			'Schach-Puzzles: finde das erzwungene Matt in 1, 2 oder 3 Zügen, mit Stellungen aus berühmten Partien und klassischen Mattbildern.',
-			'Chess puzzles: find the forced mate in 1, 2 or 3 moves, with positions from famous games and classic mating patterns.'
+			'Schach-Puzzles: Puzzle des Tages, gewertete Puzzles mit Pfad von Holz bis Netherit, Puzzle Rush und klassische Mattbilder.',
+			'Chess puzzles: puzzle of the day, rated puzzles with a path from Wood to Netherite, Puzzle Rush and classic mates.'
 		)} />
 </svelte:head>
 
-<GameShell {game} eyebrow={tr('Schach-Puzzles', 'Chess puzzles')} jumps={false}>
-	{#snippet status()}
-		<Stat label={tr('Gelöst', 'Solved')} value={list ? `${solvedCount}/${list.length}` : '–'} tone={game.tone} />
-		<Stat label={tr('Serie', 'Streak')} value={progress.streak} />
-		<Stat label={tr('Beste Serie', 'Best streak')} value={progress.best} />
-		<MediaToggle kind="sound" on={!muted} onclick={toggleSound} />
-	{/snippet}
+<McHero
+	tone={chess.tone}
+	eyebrow={tr('Schach', 'Chess')}
+	title={tr('Puzzles', 'Puzzles')}
+	lead={tr(
+		`Finde den besten Zug. ${pool ? `${pool.toLocaleString('de-DE')} Puzzles` : 'Tausende Puzzles'} von leicht bis meisterhaft, aus der freien Puzzle-Sammlung von Lichess.`,
+		`Find the best move. ${pool ? `${pool.toLocaleString('en-US')} puzzles` : 'Thousands of puzzles'} from easy to masterful, from the free Lichess puzzle collection.`
+	)}
+/>
 
-	<div class="play">
-		{#if loadError && !puzzle}
-			<div class="box flat note" role="alert">
-				<p class="strong">{loadError}</p>
-				<a class="btn small" data-tone={game.tone} href="/games/chess/">{tr('Zur Schach-Übersicht', 'To the chess overview')}</a>
-			</div>
-		{:else if !puzzle || !position}
-			<div class="loading" aria-busy="true" aria-label={tr('Lädt', 'Loading')}><span class="skeleton"></span></div>
-		{:else}
-			<div class="arena">
-				<div class="status box flat">
-					<p class="eyebrow">
-						{tr('Puzzle', 'Puzzle')} {puzzle.id}{puzzle.id === dailyId ? tr(' · Puzzle des Tages', ' · Puzzle of the day') : ''}{progress.solved.includes(puzzle.id) ? tr(' · gelöst', ' · solved') : ''}
-					</p>
-					<h2 class="title">{name(puzzle)}</h2>
-					{#if puzzle.source}<p class="soft small">{puzzle.source}</p>{/if}
-					<p class="strong task">{task(puzzle)}</p>
-				</div>
+<section class="band teeth" aria-label={tr('Puzzle-Modi', 'Puzzle modes')}>
+	<div class="wrap modes">
+		<a class="mode box" href="/games/chess/puzzles/daily/" data-tone="emerald" use:reveal>
+			<p class="eyebrow">{tr('Jeden Tag neu', 'New every day')}</p>
+			<h2 class="h3">{tr('Puzzle des Tages', 'Puzzle of the day')}</h2>
+			<p class="soft">{tr('Ein Puzzle für alle, montags leicht, sonntags schwer. Mit Serie und Bestenliste, auch ohne Konto.', 'One puzzle for everyone, easy on Mondays, hard on Sundays. With streaks and leaderboards, also without an account.')}</p>
+			<p class="state">
+				{#if today?.status === 'won'}✓ {tr('Heute gelöst', 'Solved today')} · {tr('neues in', 'next in')} {fmtCountdown(today.nextAt - today.serverNow)}
+				{:else if today?.status === 'playing'}{tr('Angefangen – weiterspielen', 'Started – continue')}
+				{:else if today?.status}{tr('Heute vorbei', 'Over for today')}
+				{:else}{tr('Noch offen', 'Still open')}{/if}
+				{#if today?.streak}· {tr('Serie', 'streak')} {today.streak}{/if}
+			</p>
+		</a>
 
-				<div class="board-col" style:--board={boardSize ? `${boardSize}px` : '100%'}>
-					<div class="board-wrap">
-						<Board {board} orientation={puzzle.color} {legal} {lastMove} check={inCheck} bind:size={boardSize} {onmove} />
-					</div>
-				</div>
-
-				<div class="side-col">
-					<div class="feedback box flat" data-tone={message?.tone ?? undefined} role="status" aria-live="polite">
-						{#if message}
-							<p class="strong">{message.text}</p>
-						{:else}
-							<p class="soft">{tr('Zieh eine Figur: klicken, ziehen oder mit der Tastatur.', 'Move a piece: click, drag or use the keyboard.')}</p>
-						{/if}
-						{#if hint}<p class="hint">{tr('Tipp:', 'Hint:')} {hint}</p>{/if}
-					</div>
-
-					{#if numbered.length}
-						<ol class="moves" aria-label={tr('Züge', 'Moves')}>
-							{#each numbered as move, i (i)}<li class:mine={move.mine}>{move.text}</li>{/each}
-						</ol>
-					{/if}
-
-					<div class="buttons">
-						{#if phase === 'solved' || phase === 'shown'}
-							{#if nextId}<button class="btn small" data-tone="grass" onclick={() => choose(nextId!)}>{tr('Nächstes Puzzle', 'Next puzzle')}</button>{/if}
-							<button class="btn small" onclick={reset}>{tr('Nochmal', 'Again')}</button>
-						{:else}
-							<button class="btn small" disabled={phase !== 'play' || !!hint} onclick={showHint}>{tr('Tipp', 'Hint')}</button>
-							<button class="btn small" disabled={phase !== 'play'} onclick={showSolution}>{tr('Lösung zeigen', 'Show solution')}</button>
-							{#if played.length}<button class="btn small" disabled={phase !== 'play'} onclick={reset}>{tr('Von vorn', 'Start over')}</button>{/if}
-						{/if}
-					</div>
-					<p class="soft small">
-						{tr(
-							'Die Serie zählt Puzzles, die du ohne Fehler, Tipp oder Lösung schaffst. Dein Fortschritt bleibt in diesem Browser.',
-							'The streak counts puzzles you solve without a mistake, hint or the solution. Your progress stays in this browser.'
-						)}
-					</p>
-				</div>
-			</div>
-		{/if}
-	</div>
-</GameShell>
-
-<section id="alle" class="band teeth" data-tone={game.tone} aria-labelledby="all-h">
-	<BandDeco seed={64} count={5} />
-	<div class="wrap">
-		<div class="band-head" use:reveal>
-			<div>
-				<h2 id="all-h" class="h-band">{tr('Alle Puzzles', 'All puzzles')}</h2>
-				<p class="soft">{tr('Klassische Mattbilder und Stellungen aus berühmten Partien. Jeden Tag ist ein anderes das Puzzle des Tages.', 'Classic mating patterns and positions from famous games. Every day another one is the puzzle of the day.')}</p>
-			</div>
-		</div>
-		<div class="box" use:reveal={false}>
-			<div class="filters" role="group" aria-label={tr('Filter', 'Filter')}>
-				{#each FILTERS as f (f)}
-					<button class="chip" class:active={filter === f} aria-pressed={filter === f} onclick={() => (filter = f)}>
-						{f === 0 ? tr('Alle', 'All') : tr(`Matt in ${f}`, `Mate in ${f}`)}
-					</button>
-				{/each}
-			</div>
-			{#if !list}
-				<span class="skeleton line"></span>
-			{:else}
-				<ul class="grid">
-					{#each shown as p (p.id)}
-						<li>
-							<button class="pick" class:current={p.id === puzzle?.id} class:done={progress.solved.includes(p.id)} onclick={() => { choose(p.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-								<span class="num">{p.id}</span>
-								<span class="pname">{name(p)}</span>
-								<span class="meta">
-									{tr(`Matt in ${p.mate}`, `Mate in ${p.mate}`)} · {colorName(p.color)}{p.id === dailyId ? ' · ★' : ''}{progress.solved.includes(p.id) ? ' · ✓' : ''}
-								</span>
-							</button>
-						</li>
-					{/each}
-				</ul>
+		<a class="mode box wide" href="/games/chess/puzzles/rated/" data-tone="emerald" use:reveal>
+			<p class="eyebrow">{tr('Mit Wertung', 'Rated')}</p>
+			<h2 class="h3">{tr('Puzzle-Pfad', 'Puzzle path')}</h2>
+			<p class="soft">{tr('Puzzles passend zu deiner Stärke. Jede Lösung bringt Punkte, jeder Fehler kostet welche. Steig auf von Holz bis Netherit.', 'Puzzles matched to your strength. Every solve earns points, every miss costs some. Climb from Wood to Netherite.')}</p>
+			{#if rated}
+				<PuzzlePath rating={rated.rating} peak={rated.peak} compact />
+			{:else if account.ready && !account.user}
+				<p class="state">{tr('Mit Konto', 'With an account')}</p>
 			{/if}
-		</div>
+		</a>
+
+		<a class="mode box" href="/games/chess/puzzles/rush/" data-tone="redstone" use:reveal>
+			<p class="eyebrow">{tr('Auf Zeit', 'Against the clock')}</p>
+			<h2 class="h3">Puzzle Rush</h2>
+			<p class="soft">{tr('So viele Puzzles wie möglich, immer schwerer: 3 Minuten, 5 Minuten oder Survival. Drei Fehler und es ist vorbei.', 'As many puzzles as you can, ever harder: 3 minutes, 5 minutes or survival. Three misses and it’s over.')}</p>
+			<p class="state">
+				{#if rush}
+					{tr('Rekorde', 'Records')}: 3 Min <strong class="num">{rush['3']?.best ?? '–'}</strong> · 5 Min <strong class="num">{rush['5']?.best ?? '–'}</strong> · Survival <strong class="num">{rush.survival?.best ?? '–'}</strong>
+				{:else if account.ready && !account.user}{tr('Mit Konto', 'With an account')}{/if}
+			</p>
+		</a>
+
+		<a class="mode box" href="/games/chess/puzzles/classics/" use:reveal>
+			<p class="eyebrow">{tr('Zum Üben', 'For practice')}</p>
+			<h2 class="h3">{tr('Klassiker', 'Classics')}</h2>
+			<p class="soft">{tr('Berühmte Mattbilder und Stellungen aus großen Partien, von der Opernpartie bis zur Unsterblichen. Ohne Wertung, so oft du willst.', 'Famous mating patterns and positions from great games, from the Opera Game to the Immortal Game. Unrated, as often as you like.')}</p>
+		</a>
+	</div>
+</section>
+
+<section class="band" aria-label={tr('Herkunft', 'Source')}>
+	<div class="wrap">
+		<p class="soft small credit">
+			{tr('Die Puzzles des Tages, der Wertung und von Rush stammen aus der', 'The puzzles of the day, the rated ones and Rush come from the')}
+			<a href="https://database.lichess.org/#puzzles" rel="noopener">{tr('Puzzle-Datenbank von Lichess', 'Lichess puzzle database')}</a>
+			{tr('(CC0). Ihre Wertung bekommen sie dort aus vielen tausend Lösungsversuchen.', '(CC0). They get their rating there from many thousands of attempts.')}
+		</p>
 	</div>
 </section>
 
 <style>
-	.play {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		width: 100%;
-	}
-
-	.note {
-		width: min(100%, 520px);
-	}
-
-	.note p {
-		margin: 0 0 8px;
-	}
-
-	.loading .skeleton {
-		display: block;
-		width: min(90vw, 480px);
-		aspect-ratio: 1;
-	}
-
-	.arena {
+	.modes {
 		display: grid;
-		grid-template-areas: 'status' 'board' 'side';
-		grid-template-columns: minmax(0, 1fr);
-		gap: 10px;
-		width: 100%;
-		min-width: 0;
-		max-width: 980px;
+		gap: 16px;
 	}
 
-	@media (min-width: 900px) {
-		.arena {
-			grid-template-areas: 'board status' 'board side';
-			grid-template-columns: minmax(0, 1fr) 300px;
-			grid-template-rows: auto 1fr;
-			align-items: start;
-			gap: 10px 24px;
+	@media (min-width: 860px) {
+		.modes {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.wide {
+			grid-row: span 2;
 		}
 	}
 
-	.status {
-		grid-area: status;
+	.mode {
 		display: grid;
-		gap: 4px;
-		margin: 2px;
+		align-content: start;
+		gap: 8px;
+		color: inherit;
+		text-decoration: none;
+		transition: transform 0.1s;
 	}
 
-	.status p,
-	.status h2 {
+	.mode:hover,
+	.mode:focus-visible {
+		transform: translateY(-2px);
+	}
+
+	.mode[data-tone] {
+		box-shadow:
+			var(--outline),
+			inset 0 6px 0 var(--tone);
+	}
+
+	.mode p {
 		margin: 0;
 	}
 
-	.title {
+	.h3 {
+		margin: 0;
 		font-family: var(--font-display);
 		font-size: var(--pix-3);
-		line-height: 1.2;
+		line-height: 28px;
 		text-transform: uppercase;
 	}
 
-	.task {
-		margin-top: 4px !important;
-	}
-
-	.strong {
+	.state {
 		font-weight: 800;
 	}
 
@@ -476,156 +170,13 @@
 		font-size: 0.85rem;
 	}
 
-	.board-col {
-		grid-area: board;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		justify-items: center;
-		width: min(100%, max(300px, calc(var(--room) - 40px)));
-		justify-self: center;
+	.credit a {
+		text-decoration: underline 2px;
 	}
 
-	.board-wrap {
-		position: relative;
-		width: 100%;
-	}
-
-	.side-col {
-		grid-area: side;
-		display: grid;
-		gap: 10px;
-		align-content: start;
-	}
-
-	.side-col > p {
-		margin: 0;
-	}
-
-	.feedback {
-		display: grid;
-		gap: 6px;
-		margin: 2px;
-	}
-
-	.feedback[data-tone] {
-		background: var(--tone);
-		color: var(--on-tone);
-	}
-
-	.feedback p {
-		margin: 0;
-	}
-
-	.hint {
-		font-weight: 700;
-	}
-
-	.moves {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 10px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		font-family: var(--font-display);
-	}
-
-	.moves li:not(.mine) {
-		opacity: 0.7;
-	}
-
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 6px;
-	}
-
-	.buttons .btn {
-		flex: 1 1 auto;
-		margin-block: 0 8px;
-	}
-
-	.play .btn:disabled {
-		cursor: default;
-		filter: grayscale(1);
-		opacity: 0.55;
-		transform: none;
-	}
-
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin-bottom: 14px;
-	}
-
-	.filters .chip {
-		cursor: pointer;
-		border: 0;
-		font: inherit;
-		font-weight: 800;
-	}
-
-	.filters .chip.active {
-		background: var(--emerald);
-		color: var(--on-tone);
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-		gap: 10px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.pick {
-		display: grid;
-		gap: 2px;
-		width: 100%;
-		padding: 10px 12px;
-		border: 0;
-		background: var(--white);
-		color: var(--ink);
-		box-shadow: var(--outline-thin);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.pick:hover,
-	.pick:focus-visible {
-		background: var(--paper-2);
-	}
-
-	.pick.done {
-		box-shadow:
-			var(--outline-thin),
-			inset 4px 0 0 var(--grass);
-	}
-
-	.pick.current {
-		background: color-mix(in srgb, var(--emerald) 22%, var(--white));
-	}
-
-	.pick .num {
-		font-size: 0.75rem;
-		opacity: 0.7;
-	}
-
-	.pname {
-		font-weight: 800;
-	}
-
-	.meta {
-		font-size: 0.8rem;
-		font-weight: 600;
-		opacity: 0.8;
-	}
-
-	.line {
-		display: block;
-		height: 44px;
+	@media (prefers-reduced-motion: reduce) {
+		.mode {
+			transition: none;
+		}
 	}
 </style>
