@@ -313,7 +313,7 @@ export function rate(givens: number[]): number {
 			put(cells, cands, forced.place.cell, forced.place.digit);
 			continue;
 		}
-		const step = eliminations(cells, cands).next().value;
+		const step: Step | undefined = eliminations(cells, cands).next().value;
 		if (!step) return 4;
 		hardest = Math.max(hardest, TECHNIQUE_LEVEL[step.technique]);
 		strike(cands, step);

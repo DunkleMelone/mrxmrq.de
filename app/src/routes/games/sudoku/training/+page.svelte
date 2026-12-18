@@ -352,58 +352,60 @@
 		{#if !puzzle || generating}
 			<div class="loading" aria-busy="true" aria-label={tr('Wird erstellt', 'Being made')}><span class="skeleton"></span></div>
 		{:else}
-			<Board
-				givens={puzzle.givens}
-				entries={grid.entries}
-				notes={grid.notes}
-				{selected}
-				conflicts={clashes}
-				{wrong}
-				disabled={solved}
-				{area}
-				{marked}
-				{struck}
-				{target}
-				onselect={(i) => (selected = i)}
-			/>
-
-			<div class="coach" class:on={!!open} aria-live="polite">
-				{#if solved}
-					<p class="done">
-						{hintsUsed
-							? tr(`Gelöst in ${fmtTime(elapsed, false)} mit ${hintsUsed} ${hintsUsed === 1 ? 'Tipp' : 'Tipps'}.`, `Solved in ${fmtTime(elapsed, false)} with ${hintsUsed} ${hintsUsed === 1 ? 'hint' : 'hints'}.`)
-							: tr(`Gelöst in ${fmtTime(elapsed, false)}, ganz ohne Tipp!`, `Solved in ${fmtTime(elapsed, false)}, without a single hint!`)}
-					</p>
-					<button class="btn small" data-tone={game.tone} onclick={() => newPuzzle()}>{tr('Nächstes Sudoku', 'Next Sudoku')}</button>
-				{:else if open && step}
-					<header>
-						<span class="eyebrow">
-							{#if open.depth === 1}{tr('Tipp', 'Hint')}{:else}{techniqueName(step.technique, tr)}{#if open.hint.steps.length > 1}<span class="count"> · {tr('Schritt', 'Step')} {open.index + 1}/{open.hint.steps.length}</span>{/if}{/if}
-						</span>
-						<button class="close" aria-label={tr('Tipp schließen', 'Close hint')} onclick={() => (open = null)}>×</button>
-					</header>
-					<p>{open.depth === 1 ? nudge(step, tr) : explain(step, tr)}</p>
-					<div class="row">
-						{#if open.depth === 1}
-							<button class="btn small" data-tone="gold" onclick={askHint}>{tr('Erklärung zeigen', 'Explain it')}</button>
-						{:else if open.hint.steps.length > 1}
-							<button class="btn small" disabled={open.index === 0} onclick={() => go(-1)}>{tr('← Zurück', '← Back')}</button>
-							{#if open.index < open.hint.steps.length - 1}
-								<button class="btn small" data-tone="gold" onclick={() => go(1)}>{tr('Weiter →', 'Next →')}</button>
+			<div class="stack">
+				<Board
+					givens={puzzle.givens}
+					entries={grid.entries}
+					notes={grid.notes}
+					{selected}
+					conflicts={clashes}
+					{wrong}
+					disabled={solved}
+					{area}
+					{marked}
+					{struck}
+					{target}
+					onselect={(i) => (selected = i)}
+				/>
+	
+				<div class="coach" class:on={!!open} aria-live="polite">
+					{#if solved}
+						<p class="done">
+							{hintsUsed
+								? tr(`Gelöst in ${fmtTime(elapsed, false)} mit ${hintsUsed} ${hintsUsed === 1 ? 'Tipp' : 'Tipps'}.`, `Solved in ${fmtTime(elapsed, false)} with ${hintsUsed} ${hintsUsed === 1 ? 'hint' : 'hints'}.`)
+								: tr(`Gelöst in ${fmtTime(elapsed, false)}, ganz ohne Tipp!`, `Solved in ${fmtTime(elapsed, false)}, without a single hint!`)}
+						</p>
+						<button class="btn small" data-tone={game.tone} onclick={() => newPuzzle()}>{tr('Nächstes Sudoku', 'Next Sudoku')}</button>
+					{:else if open && step}
+						<header>
+							<span class="eyebrow">
+								{#if open.depth === 1}{tr('Tipp', 'Hint')}{:else}{techniqueName(step.technique, tr)}{#if open.hint.steps.length > 1}<span class="count"> · {tr('Schritt', 'Step')} {open.index + 1}/{open.hint.steps.length}</span>{/if}{/if}
+							</span>
+							<button class="close" aria-label={tr('Tipp schließen', 'Close hint')} onclick={() => (open = null)}>×</button>
+						</header>
+						<p>{open.depth === 1 ? nudge(step, tr) : explain(step, tr)}</p>
+						<div class="row">
+							{#if open.depth === 1}
+								<button class="btn small" data-tone="gold" onclick={askHint}>{tr('Erklärung zeigen', 'Explain it')}</button>
+							{:else if open.hint.steps.length > 1}
+								<button class="btn small" disabled={open.index === 0} onclick={() => go(-1)}>{tr('← Zurück', '← Back')}</button>
+								{#if open.index < open.hint.steps.length - 1}
+									<button class="btn small" data-tone="gold" onclick={() => go(1)}>{tr('Weiter →', 'Next →')}</button>
+								{/if}
 							{/if}
-						{/if}
-						{#if open.depth === 2 && open.index === open.hint.steps.length - 1}
-							<button class="btn small" data-tone="emerald" onclick={applyHint}>
-								{lastStep?.technique === 'mistake' ? tr('Falsche löschen', 'Erase wrong ones') : tr('Eintragen', 'Fill in')}
-							</button>
-						{/if}
-					</div>
-				{:else}
-					<div class="row">
-						<button class="btn small" data-tone="gold" onclick={askHint}>{tr('Tipp', 'Hint')}</button>
-						<span class="soft">{tr('Erst ein Hinweis, wo du schauen sollst, dann die ganze Erklärung.', 'First where to look, then the full explanation.')}</span>
-					</div>
-				{/if}
+							{#if open.depth === 2 && open.index === open.hint.steps.length - 1}
+								<button class="btn small" data-tone="emerald" onclick={applyHint}>
+									{lastStep?.technique === 'mistake' ? tr('Falsche löschen', 'Erase wrong ones') : tr('Eintragen', 'Fill in')}
+								</button>
+							{/if}
+						</div>
+					{:else}
+						<div class="row">
+							<button class="btn small" data-tone="gold" onclick={askHint}>{tr('Tipp', 'Hint')}</button>
+							<span class="soft">{tr('Erst ein Hinweis, wo du schauen sollst, dann die ganze Erklärung.', 'First where to look, then the full explanation.')}</span>
+						</div>
+					{/if}
+				</div>
 			</div>
 		{/if}
 	</div>
@@ -447,10 +449,19 @@
 		aspect-ratio: 1;
 	}
 
+	/* board and coach share one width: the board's */
+	.stack {
+		display: grid;
+		gap: 12px;
+		width: fit-content;
+		max-width: 100%;
+	}
+
 	.coach {
+		/* the text wraps to the board's width instead of widening it */
+		contain: inline-size;
 		display: grid;
 		gap: 8px;
-		width: min(560px, 100%);
 		min-height: 52px;
 		padding: 10px 12px;
 		background: var(--white);

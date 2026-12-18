@@ -10,7 +10,7 @@ const EASY = '530070000600195000098000060800060003400803001700020006060000280000
 const EASY_SOLUTION = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
 
 /** Plays a puzzle to the end with hints only; checks that no step contradicts the solution. */
-function playWithHints(givens: string, solution: string) {
+function playWithHints(givens: string, solution: string): Set<string> {
 	let entries = givens;
 	const used = new Set<string>();
 	for (let guard = 0; guard < 81; guard++) {
@@ -30,7 +30,7 @@ function playWithHints(givens: string, solution: string) {
 		assert.equal(entries[last.place.cell], '0');
 		entries = entries.slice(0, last.place.cell) + last.place.digit + entries.slice(last.place.cell + 1);
 	}
-	assert.fail('not solved within 81 hints');
+	throw new Error('not solved within 81 hints');
 }
 
 test('a solved board needs no hint', () => {
