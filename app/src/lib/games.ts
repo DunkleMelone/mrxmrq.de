@@ -132,7 +132,7 @@ export const GAMES: Game[] = [
 			return tr('Online-Schach mit Uhr: gewertete Partien mit Elo, private Lobbys für Freunde und Turniere für bis zu vier.', 'Online chess with a clock: rated games with Elo, private lobbies for friends and tournaments for up to four.');
 		},
 		get plans() {
-			return [tr('gewertete Partien mit Elo', 'rated games with Elo'), tr('private Lobbys mit Einladungslink', 'private lobbies with an invite link'), tr('K.-o.-Turniere für 2 bis 4', 'knockout tournaments for 2 to 4')];
+			return [tr('gewertete Partien mit Elo', 'rated games with Elo'), tr('private Lobbys mit Einladungslink', 'private lobbies with an invite link'), tr('K.-o.-Turniere für 2 bis 4', 'knockout tournaments for 2 to 4'), tr('Puzzles: täglich, gewertet und Puzzle Rush', 'puzzles: daily, rated and Puzzle Rush')];
 		},
 		tone: 'emerald',
 		icon: 'knight',

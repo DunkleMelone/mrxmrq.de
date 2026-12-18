@@ -256,6 +256,20 @@
 			</form>
 		</section>
 
+		<section class="box mode" aria-labelledby="puzzles-h">
+			<div class="mode-head">
+				<h2 id="puzzles-h" class="h3">{tr('Puzzles', 'Puzzles')}</h2>
+				<span class="chip">{tr('Matt in 1, 2 und 3', 'Mate in 1, 2 and 3')}</span>
+			</div>
+			<p class="soft">
+				{tr(
+					'Finde den besten Zug: das Puzzle des Tages für alle, gewertete Puzzles auf dem Pfad von Holz bis Netherit, Puzzle Rush gegen die Uhr und klassische Mattbilder.',
+					'Find the best move: the puzzle of the day for everyone, rated puzzles on the path from Wood to Netherite, Puzzle Rush against the clock and classic mates.'
+				)}
+			</p>
+			<a class="btn" data-tone={game.tone} href="/games/chess/puzzles/">{tr('Puzzles lösen', 'Solve puzzles')}</a>
+		</section>
+
 		<section class="box mode" aria-labelledby="cup-h">
 			<div class="mode-head">
 				<h2 id="cup-h" class="h3">{tr('Turnier', 'Tournament')}</h2>

@@ -357,7 +357,7 @@ A connection shows both IP addresses to each other and to the STUN service, so i
 
 ## Schach
 
-Online chess at `/games/chess/` in three modes: **ranked** (accounts, Elo), **private lobbies** with friends (guests welcome, never rated) and **tournaments** (accounts, 2–4 players, knockout).
+Online chess at `/games/chess/` in three modes: **ranked** (accounts, Elo), **private lobbies** with friends (guests welcome, never rated) and **tournaments** (accounts, 2–4 players, knockout). Next to them the **puzzles** at `/games/chess/puzzles/`: puzzle of the day, rated puzzles, Puzzle Rush and classics (see [Schach-Puzzles](#schach-puzzles)).
 
 ```
 browser ──HTTP /api/chess/…──────────▶ api (chessroutes.py)  lobbies, queue in memory; games, ratings, tournaments in SQLite
@@ -466,11 +466,11 @@ Games and tournaments outlive a deleted account (`ON DELETE SET NULL`): the oppo
 | `app/api/chessqueue.py`, `chesstournament.py`, `elo.py` | matchmaking, colours and Armageddon of a tournament match (the bracket is `knockout.py`), rating |
 | `app/api/chessdb.py`, `chessroutes.py` | storage; HTTP, WebSockets, ticker, restore |
 | `app/api/test_chess.py` | rules, Elo, clocks, queue, brackets, storing once, and the API over WebSockets |
-| `src/lib/games/chess/` | `board.ts` (FEN, replay, German notation, texts), `pieces.ts` + `Piece` (pixel pieces drawn from masks), `Board` (click, drag, keyboard, promotion), `PlayerBar`, `MoveList`, `ChessProfile`, `BracketView` (on the shared `Bracket`), `connection.svelte.ts`, `queue.svelte.ts`, `sounds.ts` |
+| `src/lib/games/chess/` | `board.ts` (FEN, replay, German notation, texts), `pieces.ts` + `Piece` (vector pieces in the soft, chunky Staunton shapes of modern chess sites: round parts with a thick outline, light from the left), `Board` (click, drag, keyboard, promotion), `PlayerBar`, `MoveList`, `ChessProfile`, `BracketView` (on the shared `Bracket`), `connection.svelte.ts`, `queue.svelte.ts`, `sounds.ts` |
 | `src/lib/games/socket.svelte.ts`, `seats.ts`, `beep.ts`, `Bracket.svelte`, `Podium.svelte`, `MediaToggle.svelte` | shared with the Pixel-Quiz and Pixel-Pasch: reconnecting WebSocket, seat tokens, Web Audio, knockout bracket, podium, the sound and camera switches (pixel speaker and camera) |
-| `src/routes/games/chess/` | hub (`+page`), `play/`, `tournament/`, `player/` |
+| `src/routes/games/chess/` | hub (`+page`), `play/`, `tournament/`, `player/`, `puzzles/` |
 
-The notation is German (K, D, T, L, S). The board snaps to whole sprite pixels (squares in steps of 16 px) where there is room, so the pixel pieces stay sharp.
+The notation is German (K, D, T, L, S). Squares are whole pixels, so the lines between them stay sharp. Every page with a board (games, puzzles) has a **Vollbild** switch in its head (`GameShell` with `fullscreen`): the stage alone on the whole screen, the board as big as the height allows, clocks and figures still in view; Esc leaves it. Where the browser has no fullscreen for elements (iPhone), the stage covers the page instead.
 
 ### Limits
 
@@ -479,6 +479,27 @@ The notation is German (K, D, T, L, S). The board snaps to whole sprite pixels (
 - One ranked time control (10+5) and one rating for all time controls.
 - No spectators outside tournaments, no chat (voice happens in Discord, as for the quiz).
 
+
+### Schach-Puzzles
+
+Puzzles at `/games/chess/puzzles/`, a hub with four modes, modelled on the usual chess sites:
+
+| Mode | Path | Who | What |
+|---|---|---|---|
+| Puzzle des Tages | `daily/` | everyone | one puzzle for all per day, easy on Mondays (rating 900–1200) up to Sundays (2100–2400); a wrong move is a mistake and can be tried again; hint, give up; streaks and boards like the other daily games |
+| Gewertete Puzzles | `rated/` | accounts | one puzzle after another near the own **puzzle rating** (start 1000, Elo against the puzzle's rating, `elo.py`); the first wrong move fails it; the rating is a place on the **path** of six Minecraft tiers |
+| Puzzle Rush | `rush/` | accounts | as many puzzles as possible, each a little harder (about 500 + 45 per puzzle); 3 minutes, 5 minutes or survival; three misses end the run |
+| Klassiker | `classics/` | everyone | 19 classic mates and famous games, unrated, progress in the browser |
+
+- **Pool**: `app/api/chess-puzzle-pool.tsv`, about 16,000 puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), built by `app/scripts/build-chess-pool.py` from `lichess_db_puzzle.csv.zst` (not in the repo): only well-tested puzzles (rating deviation ≤ 80, popularity ≥ 90, ≥ 500 plays), 2–8 plies, at most 400 per 50 rating points, every line checked with python-chess. In the Lichess format the FEN is the position *before* the opponent's move: the first move of the line is played for the opponent (animated), then the solver answers.
+- **Checking**: as in the games the browser has no chess rules. `chesspuzzles.judge` answers `right` (with the opponent's reply), `wrong` or `solved`; any mate counts as solved, also another than the stored one.
+- **Path** (`src/lib/games/chess/path.ts`, only drawn from the rating): Holz (below 800), Stein (800), Eisen (1200), Gold (1600), Diamant (2000), Netherit (2400, no ceiling); four levels of 100 points each.
+- **Daily and Rush** are games of the run framework (`chessdaily.py`, `chessrush.py`, ids `chess-daily` and `chess-rush`): `POST /api/games/runs/{id}/chess` (`{uci}` or `{hint: true}`) and `POST /api/games/runs/{id}/rush` (`{uci}` or `{end: true}`). Rush keeps its clock on the server: a move later than the limit plus 1.5 s ends the run with what was solved; runs left alone are settled by the housekeeping. Boards: `chess-daily-*` (fastest, without mistakes, all time, guests, streak) and `chess-rush-3`, `-5`, `-survival` (best run per player).
+- **Rated**: `GET /api/chess/puzzles/rated` (profile, last 30 attempts), `POST …/rated/next` (the open attempt again, or a new one), `POST …/rated/move` (`{uci}`; on `wrong` or `solved` the attempt is settled and the answer has the rating change and the solution), `GET …/rated/leaderboard` (players with the leaderboard setting on and at least 10 attempts). Tables `chess_puzzle_ratings` and `chess_puzzle_attempts` (one open attempt per account); both are in the account export (`schachPuzzles`) and go with the account.
+- **Replaying missed Rush puzzles**: after a run its end screen lists the missed puzzles; each can be played again, unrated, without a clock, as often as wanted, with "show solution". `GET /api/chess/puzzles/replay/{id}`, `POST …/replay/{id}/moves` (`{moves}`, like the classics) and `GET …/replay/{id}/solution` only answer for puzzles in the account's own finished Rush runs (the last 200): a pool puzzle by id for anyone would give away the solution of a running Rush, a rated attempt or the daily, whose ids are shown.
+- **Classics**: `app/api/chess-puzzles.json`, built and checked by `app/scripts/build-chess-puzzles.py`; `GET /api/chess/puzzles`, `GET /api/chess/puzzles/{id}`, `POST /api/chess/puzzles/{id}/moves`, `GET /api/chess/puzzles/{id}/solution`. Nothing stored on the server; progress in `chess:puzzles` in local storage.
+- **Limits**: 600 puzzle moves and 300 new rated puzzles per IP in 15 minutes.
+- **Files**: `app/api/chesspuzzles.py`, `chessdaily.py`, `chessrush.py`, `test_chesspuzzles.py`; `src/lib/games/chess/puzzle.svelte.ts` (one puzzle on the board, shared by the modes), `PuzzleArena.svelte`, `PuzzlePath.svelte`, `path.ts`; `src/routes/games/chess/puzzles/`.
 
 ## Pixel-Pasch
 

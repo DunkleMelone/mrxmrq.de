@@ -2,11 +2,12 @@
 	import { tr } from '$lib/i18n';
 	/**
 	 * The sound or camera switch of a multiplayer game: a pixel speaker with sound waves (or a red
-	 * cross) or a pixel camera (or struck through), and the state as text. Switching on lets the
+	 * cross) or a pixel camera (or struck through), and the state as text. `fullscreen`: four corners
+	 * pointing out (to go fullscreen) or in (to leave it), with what a click does as text. Switching on lets the
 	 * waves run out once, switching off shakes the cross; nothing turns, `prefers-reduced-motion`
 	 * keeps everything still.
 	 */
-	let { kind, on, onclick }: { kind: 'sound' | 'camera'; on: boolean; onclick: () => void } = $props();
+	let { kind, on, onclick }: { kind: 'sound' | 'camera' | 'fullscreen'; on: boolean; onclick: () => void } = $props();
 
 	const rects = (list: number[][]) => list.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join('');
 
@@ -17,10 +18,16 @@
 	const CROSS = rects([[5, 2, 1, 1], [7, 2, 1, 1], [6, 3, 1, 1], [5, 4, 1, 1], [7, 4, 1, 1]]);
 	const CAMERA = rects([[1, 1, 2, 1], [0, 2, 6, 5], [6, 3, 1, 3], [7, 2, 1, 5]]);
 	const LENS = rects([[2, 3, 2, 3]]);
+	const EXPAND = rects([[0, 0, 3, 1], [0, 1, 1, 2], [5, 0, 3, 1], [7, 1, 1, 2], [0, 7, 3, 1], [0, 5, 1, 2], [5, 7, 3, 1], [7, 5, 1, 2]]);
+	const SHRINK = rects([[2, 0, 1, 3], [0, 2, 2, 1], [5, 0, 1, 3], [6, 2, 2, 1], [2, 5, 1, 3], [0, 5, 2, 1], [5, 5, 1, 3], [6, 5, 2, 1]]);
 	const SLASH = rects([[0, 0, 1, 1], [1, 1, 1, 1], [2, 2, 1, 1], [3, 3, 1, 1], [4, 4, 1, 1], [5, 5, 1, 1], [6, 6, 1, 1], [7, 7, 1, 1]]);
 
 	const label = $derived(
-		kind === 'sound' ? (on ? tr('Ton an', 'Sound on') : tr('Ton aus', 'Sound off')) : on ? tr('Kamera an', 'Camera on') : tr('Kamera aus', 'Camera off')
+		kind === 'fullscreen'
+			? on
+				? tr('Vollbild aus', 'Exit fullscreen')
+				: tr('Vollbild', 'Fullscreen')
+			: kind === 'sound' ? (on ? tr('Ton an', 'Sound on') : tr('Ton aus', 'Sound off')) : on ? tr('Kamera an', 'Camera on') : tr('Kamera aus', 'Camera off')
 	);
 	/** a new key after every switch: the animation plays again */
 	let flips = $state(0);
@@ -29,9 +36,13 @@
 <button
 	type="button"
 	class="toggle"
-	class:off={!on}
+	class:off={!on && kind !== 'fullscreen'}
 	aria-pressed={on}
-	title={kind === 'sound'
+	title={kind === 'fullscreen'
+		? on
+			? tr('Vollbild beenden (Esc)', 'Leave fullscreen (Esc)')
+			: tr('Brett im Vollbild zeigen', 'Show the board fullscreen')
+		: kind === 'sound'
 		? on
 			? tr('Ton ausschalten', 'Turn sound off')
 			: tr('Ton einschalten', 'Turn sound on')
@@ -45,7 +56,9 @@
 >
 	{#key flips}
 		<svg class="icon" class:animate={flips > 0} viewBox="0 0 8 8" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">
-			{#if kind === 'sound'}
+			{#if kind === 'fullscreen'}
+				<path fill="currentColor" d={on ? SHRINK : EXPAND} />
+			{:else if kind === 'sound'}
 				<path fill="currentColor" d={SPEAKER} />
 				{#if on}
 					<path class="wave near" fill="currentColor" d={WAVE_NEAR} />

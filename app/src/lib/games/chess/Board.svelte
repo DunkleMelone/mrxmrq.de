@@ -8,7 +8,7 @@
 	 * The chessboard. Moves are made by clicking a piece and then its target, by dragging, or with
 	 * the keyboard (arrow keys move between squares, Enter or Space picks up and puts down). Only
 	 * the moves in `legal` (from the server) can be made; a pawn reaching the last rank asks for
-	 * its new piece first. The board snaps to whole pixels of the pieces where there is room.
+	 * its new piece first.
 	 */
 	let {
 		board,
@@ -32,8 +32,8 @@
 	} = $props();
 
 	let width = $state(0);
-	// squares of whole sprite pixels (×16) on larger screens; just the eighth on small ones
-	const sq = $derived(width >= 512 ? Math.floor(width / 128) * 16 : Math.floor(width / 8));
+	// whole pixels per square, so the lines between them stay sharp
+	const sq = $derived(Math.floor(width / 8));
 	$effect(() => {
 		size = sq * 8;
 	});

@@ -6,6 +6,7 @@
 	import PixelIcon from '$lib/minecraft/PixelIcon.svelte';
 	import RewardHint from '$lib/gamecenter/RewardHint.svelte';
 	import GameNav from './GameNav.svelte';
+	import MediaToggle from './MediaToggle.svelte';
 
 	/**
 	 * The playing screen of a game: the row of games below the site header, then a compact header
@@ -13,7 +14,9 @@
 	 * day/night sky of the page headers, so the game follows the theme (and its sunset). `side` sits left
 	 * of the game, `aside` right of it; below 1100px both move under the game. Leaderboards and
 	 * statistics follow as bands below. Pages of their own section (Pixel-Kino) leave out the games
-	 * row with `nav={false}`.
+	 * row with `nav={false}`. `fullscreen` adds a switch that shows the stage alone on the whole
+	 * screen (title, figures and game, the board as big as the screen allows); where the browser
+	 * can't (iPhone) the stage covers the page instead.
 	 */
 	let {
 		game,
@@ -24,6 +27,7 @@
 		status,
 		side,
 		aside,
+		fullscreen = false,
 		children
 	}: {
 		game: Pick<Game, 'id' | 'name' | 'tone' | 'icon'>;
@@ -37,8 +41,41 @@
 		status?: Snippet;
 		side?: Snippet;
 		aside?: Snippet;
+		/** a switch for the stage on the whole screen (games with a board) */
+		fullscreen?: boolean;
 		children: Snippet;
 	} = $props();
+
+	let stage = $state<HTMLElement>();
+	let full = $state(false);
+
+	$effect(() => {
+		if (!fullscreen) return;
+		// leaving with Esc or the browser's own controls
+		const sync = () => {
+			if (!document.fullscreenElement && full && document.fullscreenEnabled) full = false;
+		};
+		const key = (e: KeyboardEvent) => {
+			if (e.key === 'Escape' && full && !document.fullscreenElement) full = false;
+		};
+		document.addEventListener('fullscreenchange', sync);
+		window.addEventListener('keydown', key);
+		return () => {
+			document.removeEventListener('fullscreenchange', sync);
+			window.removeEventListener('keydown', key);
+			if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
+		};
+	});
+
+	async function toggleFull() {
+		if (full) {
+			full = false;
+			if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+			return;
+		}
+		full = true;
+		if (document.fullscreenEnabled && stage) await stage.requestFullscreen().catch(() => {});
+	}
 
 	/** height of the games row, taken off the screen height of the stage */
 	const NAV_H = $derived(nav ? 52 : 0);
@@ -48,7 +85,7 @@
 
 {#if nav}<GameNav {game} height={NAV_H} />{/if}
 
-<section class="band stage" style:--nav-h="{NAV_H}px" style:--jumps-h="{jumps ? 28 : 0}px" aria-labelledby="game-title">
+<section bind:this={stage} class="band stage" class:full style:--nav-h="{NAV_H}px" style:--jumps-h="{jumps ? 28 : 0}px" aria-labelledby="game-title">
 	<Sky />
 	<div class="wrap frame">
 		<header class="head">
@@ -68,8 +105,11 @@
 					{/if}
 				</div>
 			</div>
-			{#if status}
-				<div class="status">{@render status()}</div>
+			{#if status || fullscreen}
+				<div class="status">
+					{#if status}{@render status()}{/if}
+					{#if fullscreen}<MediaToggle kind="fullscreen" on={full} onclick={toggleFull} />{/if}
+				</div>
 			{/if}
 		</header>
 
@@ -91,6 +131,23 @@
 		padding-block: 16px 28px;
 		/* the sky of the page headers, melting into the page below */
 		background: linear-gradient(180deg, var(--sky-wash), var(--paper) 92%);
+	}
+
+	/* fullscreen: nothing above the stage any more, the board takes the height that is left */
+	.stage.full {
+		/* as .stage, without site header, games row and jumps (20px less padding) */
+		--room: calc(100svh - 170px);
+		position: fixed;
+		inset: 0;
+		z-index: 900;
+		min-height: 100svh;
+		overflow: auto;
+		padding-block: 12px;
+		background: var(--paper);
+	}
+
+	.stage.full .jumps {
+		display: none;
 	}
 
 	/* sun and moon centred above the game, in the free space between title and figures */

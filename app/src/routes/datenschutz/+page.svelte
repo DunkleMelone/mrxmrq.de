@@ -203,6 +203,14 @@
 		Turnieren deiner Gegner steht dann „Gelöschtes Konto“ statt deines Namens. Rechtsgrundlage ist die Bereitstellung
 		des Spiels, das du nutzt (Art. 6 Abs. 1 lit. b DSGVO).
 	</p>
+	<p>
+		Bei den Schach-Puzzles speichern wir zu deinem Konto deine Puzzle-Wertung, deine beste Wertung, die Zahl gelöster und
+		nicht gelöster Puzzles, deine Serie und je Versuch das Puzzle, deine Züge, das Ergebnis und die Änderung der
+		Wertung. Das Puzzle des Tages und Puzzle Rush speichern wir wie die anderen täglichen Spiele (Zeit, Fehler, Tipps,
+		Punkte), auch für die Bestenlisten. In der Rangliste der Puzzle-Wertung stehst du nur, wenn „Mit meinem Namen auf
+		Bestenlisten erscheinen“ an ist. Löschst du dein Konto, löschen wir das alles mit. Rechtsgrundlage ist die
+		Bereitstellung des Spiels (Art. 6 Abs. 1 lit. b DSGVO).
+	</p>
 
 	<h2>Pixel-Pasch</h2>
 	<p>

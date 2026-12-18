@@ -260,6 +260,7 @@
 			? `Lobby ${lobby.id}`
 			: tr('Online-Schach', 'Online chess')}
 	jumps={false}
+	fullscreen={!!view}
 >
 	{#snippet status()}
 		{#if view?.timeControl}

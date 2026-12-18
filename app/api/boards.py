@@ -146,6 +146,21 @@ BOARDS: list[Board] = [
           where="status = 'done'", order="score DESC, duration_ms", mode="endless", best_per_user=True),
     Board("snake-survival", "snake", "Am längsten", "Längste Runde je Spieler", "Allzeit", ("time", "score"),
           where="status = 'done'", order="duration_ms DESC, score DESC", mode="endless", best_per_user=True),
+    # ----- Schach-Puzzle des Tages -----
+    Board("chess-daily-fastest", "chess-daily", "Am schnellsten", "Heute gelöst, nach Zeit", "Heute", ("time", "mistakes", "hints"),
+          order="duration_ms, mistakes, hints", daily_key="chess-daily:{day}"),
+    Board("chess-daily-clean", "chess-daily", "Ohne Fehler", "Heute gelöst, wenigste Fehler", "Heute", ("mistakes", "hints", "time"),
+          order="mistakes, hints, duration_ms", daily_key="chess-daily:{day}"),
+    *_alltime("chess-daily", ("time", "mistakes"), "duration_ms, mistakes"),
+    Board("chess-daily-guests", "chess-daily", "Gäste", "Heute gelöst, ohne Konto", "Gäste", ("time", "mistakes", "hints"),
+          order="duration_ms, mistakes, hints", daily_key="chess-daily:{day}", audience="guests"),
+    _streak("chess-daily"),
+    # ----- Puzzle Rush (accounts only): the best run per player and mode -----
+    *[
+        Board(f"chess-rush-{mode}", "chess-rush", name, "Meiste gelöste Puzzles je Spieler", "Bestwerte", ("score", "mistakes", "date"),
+              where="status = 'done'", order="score DESC, mistakes, duration_ms", mode="free", difficulty=mode, best_per_user=True)
+        for mode, name in (("3", "3 Minuten"), ("5", "5 Minuten"), ("survival", "Survival"))
+    ],
 ]
 
 BY_ID = {b.id: b for b in BOARDS}

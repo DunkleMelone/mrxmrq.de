@@ -1,0 +1,269 @@
+[
+ {
+  "id": 1,
+  "name": [
+   "Grundreihenmatt",
+   "Back-rank mate"
+  ],
+  "source": null,
+  "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+  "mate": 1,
+  "line": [
+   "a1a8"
+  ]
+ },
+ {
+  "id": 2,
+  "name": [
+   "Ersticktes Matt",
+   "Smothered mate"
+  ],
+  "source": null,
+  "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+  "mate": 1,
+  "line": [
+   "g5f7"
+  ]
+ },
+ {
+  "id": 3,
+  "name": [
+   "Narrenmatt",
+   "Fool’s mate"
+  ],
+  "source": null,
+  "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+  "mate": 1,
+  "line": [
+   "d8h4"
+  ]
+ },
+ {
+  "id": 4,
+  "name": [
+   "Schäfermatt",
+   "Scholar’s mate"
+  ],
+  "source": null,
+  "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+  "mate": 1,
+  "line": [
+   "h5f7"
+  ]
+ },
+ {
+  "id": 5,
+  "name": [
+   "Arabisches Matt",
+   "Arabian mate"
+  ],
+  "source": null,
+  "fen": "7k/R7/5N2/8/8/8/8/K7 w - - 0 1",
+  "mate": 1,
+  "line": [
+   "a7h7"
+  ]
+ },
+ {
+  "id": 6,
+  "name": [
+   "Schwalbenschwanzmatt",
+   "Swallow’s tail mate"
+  ],
+  "source": null,
+  "fen": "3rkr2/8/3P4/8/7Q/8/8/6K1 w - - 0 1",
+  "mate": 1,
+  "line": [
+   "h4e7"
+  ]
+ },
+ {
+  "id": 7,
+  "name": [
+   "Englund-Gambit-Falle",
+   "Englund Gambit trap"
+  ],
+  "source": null,
+  "fen": "r1b1k1nr/pppp1ppp/2n5/4P3/8/2Q2N2/PqP1PPPP/RN2KB1R b KQkq - 0 8",
+  "mate": 1,
+  "line": [
+   "b2c1"
+  ]
+ },
+ {
+  "id": 8,
+  "name": [
+   "Budapester Falle",
+   "Budapest trap"
+  ],
+  "source": null,
+  "fen": "r1b1k2r/ppppqppp/2n5/4n3/1PP2B2/5N2/1P1NPPPP/R2QKB1R b KQkq - 0 8",
+  "mate": 1,
+  "line": [
+   "e5d3"
+  ]
+ },
+ {
+  "id": 9,
+  "name": [
+   "Damianos Matt",
+   "Damiano’s mate"
+  ],
+  "source": null,
+  "fen": "5rk1/5p2/6P1/7Q/8/8/8/6K1 w - - 0 1",
+  "mate": 1,
+  "line": [
+   "h5h7"
+  ]
+ },
+ {
+  "id": 10,
+  "name": [
+   "Matt mit dem König",
+   "Mate with the king"
+  ],
+  "source": "Edward Lasker – George Thomas, London 1912",
+  "fen": "rn3r2/pbppq1p1/1p2pN2/8/3P2NP/6P1/PPP1BP1R/R3K1k1 w Q - 5 18",
+  "mate": 1,
+  "line": [
+   "e1d2"
+  ]
+ },
+ {
+  "id": 11,
+  "name": [
+   "Damenopfer auf der e-Linie",
+   "Queen sacrifice on the e-file"
+  ],
+  "source": null,
+  "fen": "3r2k1/2q2ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1",
+  "mate": 2,
+  "line": [
+   "e2e8",
+   "d8e8",
+   "e1e8"
+  ]
+ },
+ {
+  "id": 12,
+  "name": [
+   "Seekadettenmatt",
+   "Légal’s mate"
+  ],
+  "source": null,
+  "fen": "rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 6",
+  "mate": 2,
+  "line": [
+   "c4f7",
+   "e8e7",
+   "c3d5"
+  ]
+ },
+ {
+  "id": 13,
+  "name": [
+   "Philidors Erbe",
+   "Philidor’s legacy"
+  ],
+  "source": null,
+  "fen": "4r2k/6pp/7N/3Q4/8/8/6PP/6K1 w - - 0 1",
+  "mate": 2,
+  "line": [
+   "d5g8",
+   "e8g8",
+   "h6f7"
+  ]
+ },
+ {
+  "id": 14,
+  "name": [
+   "Bodens Matt",
+   "Boden’s mate"
+  ],
+  "source": null,
+  "fen": "2kr3r/pp1n1ppp/2n5/8/5B2/5Q2/PPP2PPP/R4BK1 w - - 0 1",
+  "mate": 2,
+  "line": [
+   "f3c6",
+   "b7c6",
+   "f1a6"
+  ]
+ },
+ {
+  "id": 15,
+  "name": [
+   "Blackburne-Shilling-Gambit",
+   "Blackburne Shilling Gambit"
+  ],
+  "source": null,
+  "fen": "r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 1 7",
+  "mate": 1,
+  "line": [
+   "d4f3"
+  ]
+ },
+ {
+  "id": 16,
+  "name": [
+   "Die Opernpartie",
+   "The Opera Game"
+  ],
+  "source": "Paul Morphy – Herzog Karl & Graf Isouard, Paris 1858",
+  "fen": "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16",
+  "mate": 2,
+  "line": [
+   "b3b8",
+   "d7b8",
+   "d1d8"
+  ]
+ },
+ {
+  "id": 17,
+  "name": [
+   "Die Unsterbliche",
+   "The Immortal Game"
+  ],
+  "source": "Adolf Anderssen – Lionel Kieseritzky, London 1851",
+  "fen": "r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q5b1 w - - 1 22",
+  "mate": 2,
+  "line": [
+   "f3f6",
+   "g8f6",
+   "d6e7"
+  ]
+ },
+ {
+  "id": 18,
+  "name": [
+   "Anastasias Matt",
+   "Anastasia’s mate"
+  ],
+  "source": null,
+  "fen": "5rk1/5ppp/8/3N3Q/8/4R3/1q3PPP/6K1 w - - 0 1",
+  "mate": 3,
+  "line": [
+   "d5e7",
+   "g8h8",
+   "h5h7",
+   "h8h7",
+   "e3h3"
+  ]
+ },
+ {
+  "id": 19,
+  "name": [
+   "Réti gegen Tartakower",
+   "Réti vs Tartakower"
+  ],
+  "source": "Richard Réti – Savielly Tartakower, Wien 1910",
+  "fen": "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9",
+  "mate": 3,
+  "line": [
+   "d3d8",
+   "e8d8",
+   "d2g5",
+   "d8c7",
+   "g5d8"
+  ]
+ }
+]
