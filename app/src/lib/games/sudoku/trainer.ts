@@ -480,6 +480,8 @@ export function inUnit(unit: Unit, t: Tr): string {
 }
 
 const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** English article: "a 5", "an 8" */
+export const an = (digit: number) => `${digit === 8 ? 'an' : 'a'} ${digit}`;
 
 const list = (items: string[], t: Tr) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${t('und', 'and')} ${items[items.length - 1]}`);
 
@@ -534,7 +536,7 @@ export function explain(step: Step, t: Tr): string {
 		case 'hiddenSingle':
 			return t(
 				`${cap(inUnit(u0, t))} kann die ${d[0]} nur noch nach ${cells}. Jedes andere freie Feld sieht schon eine ${d[0]} in seiner Zeile, Spalte oder seinem Block, oder sie wurde dort schon ausgeschlossen.`,
-				`${cap(inUnit(u0, t))} the ${d[0]} can only go into ${cells}. Every other empty cell already sees a ${d[0]} in its row, column or box, or it was ruled out there.`
+				`${cap(inUnit(u0, t))} the ${d[0]} can only go into ${cells}. Every other empty cell already sees ${an(d[0])} in its row, column or box, or it was ruled out there.`
 			);
 		case 'nakedSingle':
 			return t(
@@ -544,12 +546,12 @@ export function explain(step: Step, t: Tr): string {
 		case 'pointing':
 			return t(
 				`${cap(inUnit(u0, t))} kann die ${d[0]} nur in ${cells} stehen, und die liegen alle ${inUnit(u1, t)}. Die ${d[0]} dieses Blocks steht also sicher ${inUnit(u1, t)}, und im Rest von ${unitName(u1, t)} kann keine ${d[0]} mehr stehen. Sie fällt weg aus ${struck}.`,
-				`${cap(inUnit(u0, t))} the ${d[0]} can only be in ${cells}, and they all lie ${inUnit(u1, t)}. So that box’s ${d[0]} is surely ${inUnit(u1, t)}, and the rest of ${unitName(u1, t)} can’t have a ${d[0]}. It goes from ${struck}.`
+				`${cap(inUnit(u0, t))} the ${d[0]} can only be in ${cells}, and they all lie ${inUnit(u1, t)}. So that box’s ${d[0]} is surely ${inUnit(u1, t)}, and the rest of ${unitName(u1, t)} can’t have ${an(d[0])}. It goes from ${struck}.`
 			);
 		case 'claiming':
 			return t(
 				`${cap(inUnit(u0, t))} kann die ${d[0]} nur in ${cells} stehen, und die liegen alle ${inUnit(u1, t)}. Dieser Block bekommt seine ${d[0]} also dort, und seine übrigen Felder können keine ${d[0]} mehr haben. Sie fällt weg aus ${struck}.`,
-				`${cap(inUnit(u0, t))} the ${d[0]} can only be in ${cells}, all of them ${inUnit(u1, t)}. So that box gets its ${d[0]} there, and its other cells can’t have a ${d[0]}. It goes from ${struck}.`
+				`${cap(inUnit(u0, t))} the ${d[0]} can only be in ${cells}, all of them ${inUnit(u1, t)}. So that box gets its ${d[0]} there, and its other cells can’t have ${an(d[0])}. It goes from ${struck}.`
 			);
 		case 'nakedPair':
 		case 'nakedTriple': {

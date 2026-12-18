@@ -8,6 +8,7 @@
 	import Stat from '$lib/games/Stat.svelte';
 	import Board from '$lib/games/sudoku/Board.svelte';
 	import { conflicts, countOf, History, move, place, toggleNote, type Grid } from '$lib/games/sudoku/logic';
+	import Lesson from '$lib/games/sudoku/Lesson.svelte';
 	import Pad from '$lib/games/sudoku/Pad.svelte';
 	import { findExercise, isSingle, PRACTICE, task, verdict, type Exercise, type PracticeTechnique } from '$lib/games/sudoku/practice';
 	import {
@@ -18,6 +19,7 @@
 		hint as findHint,
 		LEVELS,
 		nudge,
+		TECHNIQUE_LEVEL,
 		techniqueName,
 		toCells,
 		type Hint,
@@ -380,62 +382,19 @@
 		}
 	}
 
-	const TECHNIQUES: { id: PracticeTechnique; name: string; level: number; text: string }[] = $derived([
-		{
-			id: 'fullHouse',
-			name: tr('Letztes freies Feld', 'Full house'),
-			level: 1,
-			text: tr('In einer Zeile, Spalte oder einem Block fehlt nur noch eine Ziffer.', 'A row, column or box is missing just one digit.')
-		},
-		{
-			id: 'hiddenSingle',
-			name: tr('Versteckter Einer', 'Hidden single'),
-			level: 1,
-			text: tr('Eine Ziffer hat in einer Zeile, Spalte oder einem Block nur noch ein mögliches Feld.', 'A digit has only one possible cell left in a row, column or box.')
-		},
-		{
-			id: 'nakedSingle',
-			name: tr('Nackter Einer', 'Naked single'),
-			level: 1,
-			text: tr('Ein Feld sieht schon acht verschiedene Ziffern, also bleibt nur eine.', 'A cell already sees eight different digits, so only one is left.')
-		},
-		{
-			id: 'pointing',
-			name: tr('Zeigendes Paar', 'Pointing'),
-			level: 2,
-			text: tr('Kann eine Ziffer in einem Block nur in einer Zeile stehen, fällt sie im Rest dieser Zeile weg.', 'If a digit can only be in one row of a box, it goes from the rest of that row.')
-		},
-		{
-			id: 'claiming',
-			name: tr('Block-Linien-Reduktion', 'Box/line reduction'),
-			level: 2,
-			text: tr('Kann eine Ziffer in einer Zeile nur in einem Block stehen, fällt sie im Rest des Blocks weg.', 'If a digit can only be in one box within a row, it goes from the rest of that box.')
-		},
-		{
-			id: 'nakedPair',
-			name: tr('Nacktes Paar', 'Naked pair'),
-			level: 2,
-			text: tr('Zwei Felder mit denselben zwei Möglichkeiten: Die beiden Ziffern fallen überall sonst in der Einheit weg.', 'Two cells with the same two options: those digits go from the rest of the unit.')
-		},
-		{
-			id: 'hiddenPair',
-			name: tr('Verstecktes Paar', 'Hidden pair'),
-			level: 3,
-			text: tr('Zwei Ziffern passen nur in dieselben zwei Felder: Dort fällt alles andere weg.', 'Two digits fit only the same two cells: everything else goes from those cells.')
-		},
-		{
-			id: 'nakedTriple',
-			name: tr('Nackter Dreier', 'Naked triple'),
-			level: 3,
-			text: tr('Wie das nackte Paar, mit drei Feldern und drei Ziffern.', 'Like the naked pair, with three cells and three digits.')
-		},
-		{
-			id: 'xWing',
-			name: 'X-Wing',
-			level: 3,
-			text: tr('Eine Ziffer hat in zwei Zeilen genau dieselben zwei Spalten: In diesen Spalten fällt sie sonst überall weg.', 'A digit has the same two columns in two rows: it goes from the rest of those columns.')
-		}
-	]);
+	/** the technique the tutorial below shows */
+	let lessonTechnique = $state<PracticeTechnique>('hiddenSingle');
+	const GROUPS = $derived(
+		[1, 2, 3].map((lvl) => ({
+			name: lvl === 1 ? tr('Grundlagen', 'Basics') : lvl === 2 ? tr('Mittel', 'Medium') : tr('Fortgeschritten', 'Advanced'),
+			techniques: PRACTICE.filter((t) => TECHNIQUE_LEVEL[t] === lvl)
+		}))
+	);
+
+	function showLesson(t: PracticeTechnique) {
+		lessonTechnique = t;
+		document.getElementById('techniken')?.scrollIntoView({ behavior: 'smooth' });
+	}
 </script>
 
 <svelte:window {onkeydown} />
@@ -582,6 +541,7 @@
 									<button class="btn small" data-tone="emerald" onclick={carryOut}>{ex.steps[0].place ? tr('Eintragen', 'Fill in') : tr('Streichen', 'Strike')}</button>
 								{/if}
 								<button class="btn small" onclick={() => practise(ex!.technique)}>{tr('Andere Aufgabe', 'Another one')}</button>
+								<button class="link" onclick={() => showLesson(ex!.technique)}>{tr('Wie geht das?', 'How does it work?')}</button>
 							</div>
 						{/if}
 					{:else if solved}
@@ -632,26 +592,35 @@
 		<div class="band-head" use:reveal>
 			<div>
 				<h2 id="techniques-h" class="h-band">{tr('Die Techniken', 'The techniques')}</h2>
-				<p class="soft">{tr('Von leicht nach schwer. Die Tipps nennen immer die einfachste, die gerade weiterhilft.', 'From easy to hard. Hints always name the easiest one that helps right now.')}</p>
+				<p class="soft">
+					{tr(
+						'Wähl eine Technik und spiel sie Schritt für Schritt auf dem Brett ab. Die Tipps nennen immer die einfachste, die gerade weiterhilft.',
+						'Pick a technique and play it step by step on the board. Hints always name the easiest one that helps right now.'
+					)}
+				</p>
 			</div>
 		</div>
-		<ul class="techniques">
-			{#each TECHNIQUES as t (t.name)}
-				<li class="box flat" use:reveal>
-					<h3>{t.name}</h3>
-					<span class="tag">{t.level === 1 ? tr('Grundlage', 'Basic') : t.level === 2 ? tr('Mittel', 'Medium') : tr('Fortgeschritten', 'Advanced')}</span>
-					<p>{t.text}</p>
-					<button
-						class="btn small"
-						aria-label={tr(`${t.name} üben`, `Practise ${t.name}`)}
-						onclick={() => {
-							practise(t.id);
-							document.getElementById('game-title')?.scrollIntoView({ behavior: 'smooth' });
-						}}>{tr('Üben', 'Practise')}</button
-					>
-				</li>
+		<div class="lesson-pick" role="group" aria-label={tr('Technik für das Tutorial', 'Technique for the tutorial')}>
+			{#each GROUPS as g (g.name)}
+				<div class="group">
+					<p class="eyebrow">{g.name}</p>
+					<div class="chips">
+						{#each g.techniques as t (t)}
+							<button class="pick" aria-pressed={t === lessonTechnique} onclick={() => (lessonTechnique = t)}>{techniqueName(t, tr)}</button>
+						{/each}
+					</div>
+				</div>
 			{/each}
-		</ul>
+		</div>
+		<div class="lesson-panel">
+			<Lesson
+				technique={lessonTechnique}
+				onpractise={(t) => {
+					practise(t);
+					document.getElementById('game-title')?.scrollIntoView({ behavior: 'smooth' });
+				}}
+			/>
+		</div>
 	</div>
 </section>
 
@@ -749,11 +718,6 @@
 		gap: 10px;
 		justify-items: start;
 		width: min(560px, 100%);
-	}
-
-	.techniques li .btn {
-		justify-self: start;
-		margin-top: 4px;
 	}
 
 	.coach header {
@@ -869,35 +833,39 @@
 		}
 	}
 
-	.techniques {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-		gap: 16px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	.lesson-pick {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 14px 28px;
+		margin-bottom: 20px;
 	}
 
-	.techniques li {
-		display: grid;
-		align-content: start;
+	.group .eyebrow {
+		margin: 0 0 6px;
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
 		gap: 6px;
 	}
 
-	.techniques h3 {
-		margin: 0;
+	.lesson-panel {
+		padding: clamp(12px, 3vw, 24px);
+		background: var(--white);
+		color: var(--ink);
+		box-shadow: var(--drop);
 	}
 
-	.techniques p {
-		margin: 0;
-		font-weight: 600;
-	}
-
-	.tag {
-		justify-self: start;
-		padding: 2px 8px;
-		font-size: 0.8rem;
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-size: 0.9rem;
 		font-weight: 800;
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 30%, transparent);
+		text-decoration: underline;
+		cursor: pointer;
 	}
 </style>

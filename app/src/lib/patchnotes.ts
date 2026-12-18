@@ -65,6 +65,14 @@ export const UPDATES: Update[] = [
 					'Techniken gezielt üben: Wähl zum Beispiel X-Wing oder Nacktes Paar und du bekommst Stellungen, in denen genau diese Technik weiterhilft. Trag die Ziffer ein oder streich die richtigen Kandidaten, mit Tipp und Lösung, wenn du feststeckst.',
 					'Practise techniques on their own: pick X-Wing or naked pair, say, and get positions where exactly that technique helps. Fill in the digit or strike the right candidates, with a tip and the solution if you get stuck.'
 				]
+			},
+			{
+				area: 'games',
+				kind: 'new',
+				text: [
+					'Ein Tutorial für jede Technik: Es läuft wie ein Replay Schritt für Schritt auf dem Brett ab, zeigt, wo du schauen musst, markiert das Muster und streicht, was wegfällt.',
+					'A tutorial for every technique: it plays step by step on the board like a replay, shows where to look, marks the pattern and strikes what goes.'
+				]
 			}
 		]
 	},
