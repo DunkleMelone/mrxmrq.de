@@ -189,3 +189,42 @@ export const TOURNAMENT_TIMES = ['3+2', '5+3', '10+5', '15+10'];
 const COLOR_NAMES = texts({ white: ['Weiß', 'White'], random: ['Zufall', 'Random'], black: ['Schwarz', 'Black'] });
 /** the colour choices of a lobby, with their names in the current language */
 export const colorChoices = () => (['white', 'random', 'black'] as const).map((key) => [key, COLOR_NAMES[key]] as const);
+
+type Point = [number, number];
+
+/** Where a square's middle is on the board, in squares from the top left corner as the player sees it. */
+export function squareCenter(sq: number, orientation: Color): Point {
+	const file = sq % 8;
+	const rank = Math.floor(sq / 8);
+	return orientation === 'white' ? [file + 0.5, 7.5 - rank] : [7.5 - file, rank + 0.5];
+}
+
+const round = (v: number) => Math.round(v * 1000) / 1000;
+
+/**
+ * A drawn arrow from one square to another (in squares, like `squareCenter`): the shaft as a line
+ * through its corners and the head as a triangle whose tip sits in the target's middle. A knight's
+ * jump bends once, the long leg first, as on the big chess sites.
+ */
+export function arrowShape(from: number, to: number, orientation: Color): { line: Point[]; head: Point[] } {
+	const a = squareCenter(from, orientation);
+	const b = squareCenter(to, orientation);
+	const dx = Math.abs(b[0] - a[0]);
+	const dy = Math.abs(b[1] - a[1]);
+	const knight = (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
+	const points: Point[] = knight ? [a, dy > dx ? [a[0], b[1]] : [b[0], a[1]], b] : [a, b];
+
+	const unit = (p: Point, q: Point): Point => {
+		const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+		return [(q[0] - p[0]) / len, (q[1] - p[1]) / len];
+	};
+	const HEAD = 0.45;
+	const HALF = 0.27;
+	const START = 0.25;
+	const first = unit(points[0], points[1]);
+	const last = unit(points[points.length - 2], b);
+	const base: Point = [b[0] - last[0] * HEAD, b[1] - last[1] * HEAD];
+	const line: Point[] = [[a[0] + first[0] * START, a[1] + first[1] * START], ...points.slice(1, -1), base];
+	const head: Point[] = [b, [base[0] - last[1] * HALF, base[1] + last[0] * HALF], [base[0] + last[1] * HALF, base[1] - last[0] * HALF]];
+	return { line: line.map(([x, y]) => [round(x), round(y)]), head: head.map(([x, y]) => [round(x), round(y)]) };
+}
