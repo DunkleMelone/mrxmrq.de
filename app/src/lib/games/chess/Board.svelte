@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tr } from '$lib/i18n';
-	import { colorOf, moveFor, pieceLabel, squareIndex, squareName, targetsBySquare, type Board } from './board';
+	import { arrowShape, colorOf, moveFor, pieceLabel, squareIndex, squareName, targetsBySquare, type Board } from './board';
 	import Piece from './Piece.svelte';
 	import type { Color } from './types';
 
@@ -9,6 +9,10 @@
 	 * the keyboard (arrow keys move between squares, Enter or Space picks up and puts down). Only
 	 * the moves in `legal` (from the server) can be made; a pawn reaching the last rank asks for
 	 * its new piece first.
+	 *
+	 * Notes as on the big chess sites: a right click marks a square, a right drag draws an arrow
+	 * (doing it again takes it away); Shift, Ctrl and Alt give other colours. A left click or the
+	 * next position wipes them.
 	 */
 	let {
 		board,
@@ -52,6 +56,51 @@
 	let focused = $state(12);
 	let grid = $state<HTMLDivElement>();
 
+	type Note = 'main' | 'green' | 'blue' | 'yellow';
+	let marks = $state<Record<number, Note>>({});
+	let arrows = $state<{ from: number; to: number; note: Note }[]>([]);
+	/** a right drag on its way: from where, over which square now */
+	let sketch = $state<{ from: number; to: number; note: Note } | null>(null);
+	const shown = $derived(sketch && sketch.to !== sketch.from ? [...arrows, sketch] : arrows);
+
+	const noteOf = (event: PointerEvent): Note =>
+		event.shiftKey ? 'green' : event.ctrlKey || event.metaKey ? 'blue' : event.altKey ? 'yellow' : 'main';
+
+	function clearNotes() {
+		if (Object.keys(marks).length) marks = {};
+		if (arrows.length) arrows = [];
+	}
+
+	// a new position wipes the notes; keyed by the position itself, not the array, since the
+	// online game hands over a fresh array with every server message (draw offers, reconnects, …)
+	const position = $derived(board.join(','));
+	$effect(() => {
+		void position;
+		marks = {};
+		arrows = [];
+		sketch = null;
+	});
+
+	function finishNote(to: number | null) {
+		if (!sketch) return;
+		const { from, note } = sketch;
+		sketch = null;
+		if (to === null) return;
+		if (to === from) {
+			if (marks[from] === note) {
+				const rest = { ...marks };
+				delete rest[from];
+				marks = rest;
+			} else {
+				marks = { ...marks, [from]: note };
+			}
+			return;
+		}
+		const k = arrows.findIndex((a) => a.from === from && a.to === to);
+		const same = k >= 0 && arrows[k].note === note;
+		arrows = [...arrows.filter((_, j) => j !== k), ...(same ? [] : [{ from, to, note }])];
+	}
+
 	// a new position (or no more moves): whatever was picked up is put back
 	$effect(() => {
 		void legal;
@@ -92,7 +141,14 @@
 	}
 
 	function onpointerdown(event: PointerEvent, i: number) {
+		if (event.button === 2 && !drag) {
+			event.preventDefault();
+			sketch = { from: i, to: i, note: noteOf(event) };
+			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+			return;
+		}
 		if (event.button !== 0 || promotion) return;
+		clearNotes();
 		if (selected !== null && targets.get(selected)?.has(i)) {
 			event.preventDefault();
 			play(selected, i);
@@ -111,6 +167,10 @@
 	}
 
 	function onpointermove(event: PointerEvent) {
+		if (sketch) {
+			const over = squareAt(event.clientX, event.clientY);
+			if (over !== null) sketch.to = over;
+		}
 		if (!drag) return;
 		drag.x = event.clientX;
 		drag.y = event.clientY;
@@ -118,6 +178,10 @@
 	}
 
 	function onpointerup(event: PointerEvent) {
+		if (sketch && event.button === 2) {
+			finishNote(squareAt(event.clientX, event.clientY));
+			return;
+		}
 		if (!drag) return;
 		const { from, moved, again } = drag;
 		drag = null;
@@ -150,6 +214,7 @@
 		} else if (event.key === 'Escape') {
 			selected = null;
 			promotion = null;
+			clearNotes();
 		}
 	}
 
@@ -181,7 +246,11 @@
 		style:visibility={sq ? 'visible' : 'hidden'}
 		{onpointermove}
 		{onpointerup}
-		onpointercancel={() => (drag = null)}
+		onpointercancel={() => {
+			drag = null;
+			sketch = null;
+		}}
+		oncontextmenu={(e) => e.preventDefault()}
 	>
 		{#each order as i, n (i)}
 			{@const piece = board[i]}
@@ -204,6 +273,7 @@
 				onkeydown={(e) => onkeydown(e, i)}
 				onfocus={() => (focused = i)}
 			>
+				{#if marks[i]}<span class="mark {marks[i]}"></span>{/if}
 				{#if n % 8 === 0}<span class="coord rank">{rank + 1}</span>{/if}
 				{#if n >= 56}<span class="coord file">{'abcdefgh'[file]}</span>{/if}
 				{#if piece}
@@ -212,6 +282,18 @@
 				{#if target}<span class="hint" class:capture={!!piece}></span>{/if}
 			</button>
 		{/each}
+
+		{#if shown.length}
+			<svg class="notes" viewBox="0 0 8 8" aria-hidden="true">
+				{#each shown as arrow, k (k)}
+					{@const shape = arrowShape(arrow.from, arrow.to, orientation)}
+					<g class="arrow {arrow.note}">
+						<polyline points={shape.line.join(' ')} />
+						<polygon points={shape.head.join(' ')} />
+					</g>
+				{/each}
+			</svg>
+		{/if}
 
 		{#if promotion && mover}
 			<div class="promotion" role="dialog" aria-label={tr('Umwandlung: wähle die neue Figur', 'Promotion: pick the new piece')}>
@@ -310,6 +392,63 @@
 		outline: 3px solid var(--focus);
 		outline-offset: -3px;
 		z-index: 2;
+	}
+
+	/* notes: red (or green, blue, yellow) squares and orange arrows over the pieces */
+	.mark {
+		position: absolute;
+		inset: 0;
+		background: rgb(235 97 80 / 0.8);
+		pointer-events: none;
+	}
+
+	.mark.green {
+		background: rgb(172 206 89 / 0.85);
+	}
+
+	.mark.blue {
+		background: rgb(82 176 220 / 0.85);
+	}
+
+	.mark.yellow {
+		background: rgb(246 200 76 / 0.85);
+	}
+
+	.notes {
+		position: absolute;
+		inset: 0;
+		z-index: 4;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.arrow {
+		color: #ffaa00;
+		opacity: 0.8;
+	}
+
+	.arrow.green {
+		color: #9fcf3f;
+	}
+
+	.arrow.blue {
+		color: #48c1f9;
+	}
+
+	.arrow.yellow {
+		color: #f8e04c;
+	}
+
+	.arrow polyline {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 0.18;
+		stroke-linejoin: miter;
+	}
+
+	.arrow polygon {
+		fill: currentColor;
 	}
 
 	.piece {

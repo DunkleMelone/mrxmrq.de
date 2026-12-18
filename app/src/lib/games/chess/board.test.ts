@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+	arrowShape,
+	squareCenter,
 	applyUci,
 	captured,
 	clockText,
@@ -130,4 +132,24 @@ test('every piece has a body and stays inside its square', () => {
 			for (const n of numbers) assert.ok(n >= 0 && n <= PIECE_SIZE, `${type}: ${n}`);
 		}
 	}
+});
+
+test('drawn arrows: straight, bent for a knight, turned with the board', () => {
+	const e2 = squareIndex('e2');
+	const e4 = squareIndex('e4');
+	assert.deepEqual(squareCenter(e2, 'white'), [4.5, 6.5]);
+	assert.deepEqual(squareCenter(e2, 'black'), [3.5, 1.5]);
+	// e2–e4: straight up, the tip in the middle of e4
+	const up = arrowShape(e2, e4, 'white');
+	assert.equal(up.line.length, 2);
+	assert.deepEqual(up.head[0], [4.5, 4.5]);
+	assert.deepEqual(up.line[0], [4.5, 6.25]);
+	assert.deepEqual(up.line[1], [4.5, 4.95]);
+	// g1–f3: up two first, then one to the left
+	const jump = arrowShape(squareIndex('g1'), squareIndex('f3'), 'white');
+	assert.equal(jump.line.length, 3);
+	assert.deepEqual(jump.line[1], [6.5, 5.5]);
+	assert.deepEqual(jump.head[0], [5.5, 5.5]);
+	// seen from black the same arrow points down
+	assert.deepEqual(arrowShape(e2, e4, 'black').head[0], [3.5, 3.5]);
 });
