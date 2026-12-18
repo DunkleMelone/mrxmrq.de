@@ -71,9 +71,11 @@
 		if (arrows.length) arrows = [];
 	}
 
-	// a new position wipes the notes
+	// a new position wipes the notes; keyed by the position itself, not the array, since the
+	// online game hands over a fresh array with every server message (draw offers, reconnects, …)
+	const position = $derived(board.join(','));
 	$effect(() => {
-		void board;
+		void position;
 		marks = {};
 		arrows = [];
 		sketch = null;
