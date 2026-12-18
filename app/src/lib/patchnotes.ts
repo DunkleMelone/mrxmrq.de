@@ -57,6 +57,14 @@ export const UPDATES: Update[] = [
 					'Training unter Sudoku: Rätsel von leicht bis Experte, die dein Browser selbst erstellt. Ein Tipp sagt erst, wo du schauen sollst, dann erklärt er Schritt für Schritt, vom versteckten Einer bis zum X-Wing, und markiert die Felder im Brett. Zählt für keine Bestenliste, Serie oder Münzen.',
 					'Training under Sudoku: puzzles from easy to expert that your browser makes itself. A hint first says where to look, then explains step by step, from hidden singles to X-Wing, and marks the cells on the board. Counts for no leaderboard, streak or coins.'
 				]
+			},
+			{
+				area: 'games',
+				kind: 'new',
+				text: [
+					'Techniken gezielt üben: Wähl zum Beispiel X-Wing oder Nacktes Paar und du bekommst Stellungen, in denen genau diese Technik weiterhilft. Trag die Ziffer ein oder streich die richtigen Kandidaten, mit Tipp und Lösung, wenn du feststeckst.',
+					'Practise techniques on their own: pick X-Wing or naked pair, say, and get positions where exactly that technique helps. Fill in the digit or strike the right candidates, with a tip and the solution if you get stuck.'
+				]
 			}
 		]
 	},

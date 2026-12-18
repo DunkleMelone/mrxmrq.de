@@ -132,8 +132,8 @@ function removals(cands: number[], among: number[], mask: number) {
 
 // ---------- placements ----------
 
-/** The easiest forced digit on the board: last cell of a unit, hidden single, naked single. */
-export function placement(cells: number[], cands: number[]): Step | null {
+/** Every forced digit on the board, easiest first: last cells of units, hidden singles, naked singles. */
+export function* placements(cells: number[], cands: number[]): Generator<Step> {
 	for (const unit of UNITS) {
 		const empty = unit.cells.filter((i) => !cells[i]);
 		if (empty.length !== 1) continue;
@@ -141,7 +141,7 @@ export function placement(cells: number[], cands: number[]): Step | null {
 		for (const i of unit.cells) if (cells[i]) present |= bit(cells[i]);
 		const [digit] = digitsOf(ALL & ~present);
 		if (digit && cands[empty[0]] & bit(digit)) {
-			return { technique: 'fullHouse', units: [unit], cells: empty, digits: [digit], place: { cell: empty[0], digit }, removed: [] };
+			yield { technique: 'fullHouse', units: [unit], cells: empty, digits: [digit], place: { cell: empty[0], digit }, removed: [] };
 		}
 	}
 	for (const unit of UNITS) {
@@ -149,17 +149,21 @@ export function placement(cells: number[], cands: number[]): Step | null {
 			if (unit.cells.some((i) => cells[i] === d)) continue;
 			const spots = unit.cells.filter((i) => cands[i] & bit(d));
 			if (spots.length === 1) {
-				return { technique: 'hiddenSingle', units: [unit], cells: spots, digits: [d], place: { cell: spots[0], digit: d }, removed: [] };
+				yield { technique: 'hiddenSingle', units: [unit], cells: spots, digits: [d], place: { cell: spots[0], digit: d }, removed: [] };
 			}
 		}
 	}
 	for (let i = 0; i < 81; i++) {
 		if (!cells[i] && ones(cands[i]) === 1) {
 			const digit = digitsOf(cands[i])[0];
-			return { technique: 'nakedSingle', units: [rowOf(i), colOf(i), boxOf(i)], cells: [i], digits: [digit], place: { cell: i, digit }, removed: [] };
+			yield { technique: 'nakedSingle', units: [rowOf(i), colOf(i), boxOf(i)], cells: [i], digits: [digit], place: { cell: i, digit }, removed: [] };
 		}
 	}
-	return null;
+}
+
+/** The easiest forced digit on the board, or null. */
+export function placement(cells: number[], cands: number[]): Step | null {
+	return placements(cells, cands).next().value ?? null;
 }
 
 // ---------- eliminations, easiest first ----------
