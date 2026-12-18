@@ -12,6 +12,7 @@ export function GET() {
 		'/',
 		'/games/',
 		...GAMES.filter((game) => !game.planned).map((game) => gameHref(game.id)),
+		'/games/sudoku/training/',
 		'/bestenliste/',
 		'/gamecenter/',
 		'/gamecenter/automat/',

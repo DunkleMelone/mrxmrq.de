@@ -41,6 +41,26 @@ export const KINDS: Record<Kind, { name: Pair; tone: string }> = {
 
 export const UPDATES: Update[] = [
 	{
+		date: '2026-12-18',
+		title: ['Sudoku-Training', 'Sudoku training'],
+		summary: [
+			'Sudoku lernen: Tipps, die den nächsten logischen Schritt erklären, auf Handy und PC.',
+			'Learn Sudoku: hints that explain the next logical step, on phone and desktop.'
+		],
+		tone: 'sky',
+		icon: 'grid',
+		changes: [
+			{
+				area: 'games',
+				kind: 'new',
+				text: [
+					'Training unter Sudoku: Rätsel von leicht bis Experte, die dein Browser selbst erstellt. Ein Tipp sagt erst, wo du schauen sollst, dann erklärt er Schritt für Schritt, vom versteckten Einer bis zum X-Wing, und markiert die Felder im Brett. Zählt für keine Bestenliste, Serie oder Münzen.',
+					'Training under Sudoku: puzzles from easy to expert that your browser makes itself. A hint first says where to look, then explains step by step, from hidden singles to X-Wing, and marks the cells on the board. Counts for no leaderboard, streak or coins.'
+				]
+			}
+		]
+	},
+	{
 		date: '2026-12-13',
 		title: ['Neuer Server: Challenges', 'New server: Challenges'],
 		summary: [

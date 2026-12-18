@@ -314,6 +314,13 @@
 				/>
 			{/snippet}
 		</DailyHub>
+		<a class="training box flat" href="/games/sudoku/training/">
+			<span>
+				<strong>{tr('Training', 'Training')}</strong>
+				{tr('Sudoku lernen mit Tipps, die den nächsten Schritt erklären. Ohne Herzen und ohne Bestenliste.', 'Learn Sudoku with hints that explain the next step. No hearts and no leaderboard.')}
+			</span>
+			<span class="go" aria-hidden="true">→</span>
+		</a>
 	{/if}
 </GameShell>
 {:else}
@@ -539,6 +546,28 @@
 		.back {
 			margin-bottom: 8px;
 		}
+	}
+
+	.training {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		width: 100%;
+		margin-top: 28px;
+		color: inherit;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.training strong {
+		display: block;
+		font-weight: 800;
+	}
+
+	.training .go {
+		font-size: 1.4rem;
+		font-weight: 800;
 	}
 
 	.note {

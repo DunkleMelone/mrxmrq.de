@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	const NONE = new Set<number>();
+</script>
+
 <script lang="ts">
 	import { tr } from '$lib/i18n';
 	import { box, col, row, sym } from './logic';
@@ -16,6 +20,10 @@
 		wrong,
 		solution = null,
 		disabled = false,
+		area = NONE,
+		marked = NONE,
+		struck = null,
+		target = null,
 		onselect
 	}: {
 		givens: string;
@@ -26,6 +34,14 @@
 		wrong: Set<number>;
 		solution?: string | null;
 		disabled?: boolean;
+		/** training hints: the rows, columns and boxes a hint is about (soft wash) */
+		area?: Set<number>;
+		/** training hints: the cells of the pattern (outlined) */
+		marked?: Set<number>;
+		/** training hints: candidates the hint rules out, per cell a mask (shown struck through) */
+		struck?: Map<number, number> | null;
+		/** training hints: the cell the hint fills */
+		target?: number | null;
 		onselect: (i: number) => void;
 	} = $props();
 
@@ -71,6 +87,9 @@
 					class:conflict={conflicts.has(i)}
 					class:wrong={wrong.has(i)}
 					class:revealed={!!solution && value === '0'}
+					class:area={area.has(i)}
+					class:marked={marked.has(i)}
+					class:target={i === target}
 					class:right-edge={(c + 1) % b === 0 && c < n - 1}
 					class:bottom-edge={(r + 1) % b === 0 && r < n - 1}
 					aria-label={label(i)}
@@ -84,11 +103,13 @@
 						<span class="digit">{value}</span>
 					{:else if solution}
 						<span class="digit">{solution[i]}</span>
-					{:else if notes[i]}
+					{:else if notes[i] || struck?.get(i)}
+						{@const out = struck?.get(i) ?? 0}
 						<span class="notes" aria-hidden="true">
 							{#each DIGITS as d (d)}
-								{@const marked = (notes[i] & (1 << (d - 1))) !== 0}
-								<span class:same={marked && sym(d) === digit}>{marked ? sym(d) : ''}</span>
+								{@const noted = (notes[i] & (1 << (d - 1))) !== 0}
+								{@const gone = (out & (1 << (d - 1))) !== 0}
+								<span class:same={noted && sym(d) === digit} class:gone>{noted || gone ? sym(d) : ''}</span>
 							{/each}
 						</span>
 					{/if}
@@ -276,5 +297,26 @@
 
 	.cell:disabled {
 		cursor: default;
+	}
+
+	/* training hints: the area washed in gold, the pattern outlined, ruled-out candidates struck
+	   through in red, the cell to fill outlined thicker (outlines and strokes, not colour alone) */
+	.cell.area {
+		background: color-mix(in srgb, var(--gold) 22%, var(--white));
+	}
+
+	.cell.marked {
+		background: color-mix(in srgb, var(--gold) 50%, var(--white));
+		box-shadow: inset 0 0 0 2px var(--ink);
+	}
+
+	.cell.target {
+		background: color-mix(in srgb, var(--emerald) 50%, var(--white));
+		box-shadow: inset 0 0 0 4px var(--ink);
+	}
+
+	.notes .gone {
+		color: var(--redstone);
+		text-decoration: line-through 2px;
 	}
 </style>

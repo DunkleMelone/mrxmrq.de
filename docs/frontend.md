@@ -9,6 +9,7 @@ SvelteKit 2 + Svelte 5 (runes), TypeScript, built with `adapter-static`. All pag
 | `/` | `src/routes/+page.svelte` | Portfolio: hero, the walk through the projects (`src/lib/portfolio/`, see [Portfolio](#portfolio-srclibportfolio)), toolbox, BitFrost Studio and contact |
 | `/games/` | `src/routes/games/+page.svelte` | Games hub: browser games (from `src/lib/games.ts`, with today's status for accounts) |
 | `/games/wordle/`, `/games/sudoku/`, `/games/pixelsweeper/`, `/games/snake/`, `/games/puzzles/` | `src/routes/games/<id>/+page.svelte` | the browser games (`src/lib/games/`, see [games.md](games.md)) |
+| `/games/sudoku/training/` | `src/routes/games/sudoku/training/+page.svelte` | Sudoku training: puzzles made in the browser, explained hints, no server (see [games.md](games.md#sudoku-training)) |
 | `/games/pixel-quiz/`, `host/`, `play/?lobby=…` | `src/routes/games/pixel-quiz/` | Pixel-Quiz: lobby list, hosting, the game (`src/lib/games/quiz/`, see [games.md](games.md#pixel-quiz)) |
 | `/games/chess/`, `play/?game=…`, `tournament/?t=…`, `player/?name=…` | `src/routes/games/chess/` | Schach: modes, ranking and own statistics; lobby and game; tournament; profile (`src/lib/games/chess/`, see [games.md](games.md#schach)) |
 | `/games/pixel-pasch/`, `play/?game=…`, `tournament/?t=…` | `src/routes/games/pixel-pasch/` | Pixel-Pasch: lobbies, tournaments, best games, own statistics; lobby and game; tournament (`src/lib/games/pasch/`, see [games.md](games.md#pixel-pasch)) |

@@ -65,6 +65,15 @@ A fifth level of the free Sudokus, `malte` (never a daily puzzle): 16 × 16 with
 
 Opening Sudoku shows a choice (`DailyHub.svelte`, shared with Pixelsweeper): today's puzzle, with its level and whether it is open, going or done, and a free game by level. The board has its own address, `/games/sudoku/?play=daily` or `?play=easy`, so a reload stays on it and the back button leads to the choice. Only a click starts a run. An address alone continues what is going and otherwise leads to the choice, so a shared or reloaded link never starts a clock. Today's puzzle, once started, opens directly when someone comes back; the way back from a board (`?play=choice`) still shows the choice, so a free game stays within reach.
 
+### Sudoku training
+
+`/games/sudoku/training/` (`routes/games/sudoku/training/+page.svelte`, logic in `sudoku/trainer.ts` with `trainer.test.ts`) is for learning, linked from the Sudoku choice. It never talks to the server: the browser makes its own puzzles (the same way and targets as `api/sudoku.py`: a full grid, cells removed in symmetric pairs while the solution stays unique, rated by the same human techniques; easy to expert, 9 × 9 only), so it counts for no leaderboard, streak, quest or coins. It takes no puzzle from outside either, so its hints can't be used on a daily or free Sudoku that counts.
+
+- **Hints** (button or `H`): first a nudge (where to look, the unit washed gold), then the explanation, step by step: eliminations (pointing, box/line reduction, naked pair, hidden pair, naked triple, X-Wing) on the candidates the placed digits leave, until a digit is forced (full house, hidden single, naked single). The pattern is outlined, ruled-out candidates are struck through in red, the cell to fill is outlined thicker. "Eintragen" carries it out (the eliminations also come off the player's notes). A wrong digit on the board comes before anything else; a board that needs more than these techniques gets the solution of its most constrained cell. The player's own notes are ignored for hints.
+- **Tools**: all candidates as notes, wrong digits shown right away (optional), undo/redo, keyboard as in the game.
+- **Kept** in local storage (`sudoku-training`: puzzle, entries, notes, hints used, time), so a reload continues; the clock only runs while the page is visible.
+- **Layout**: on desktop the board leaves room for the hint box below it (one screen); on phones the hint box sits right under the board, then the pad.
+
 ### Sudoku hearts
 
 Every Sudoku (daily and free, accounts and guests) starts with 3 hearts (`sudoku.HEARTS`). "Prüfen" costs one heart for every wrong cell it finds; a cell that still holds the same wrong digit it was caught with costs nothing a second time (it is already marked red). When the last heart goes, the Sudoku is lost on the spot: the solution is shown, a daily puzzle can't be tried again that day, the streak breaks as with giving up. Filling the grid wrongly (the 422 of `solve`) costs nothing, it says nothing about which cell is wrong.
