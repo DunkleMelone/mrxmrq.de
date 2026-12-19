@@ -28,8 +28,9 @@ VERSION = 1
 
 # grades from the winning chance a move gave away (percentage points), best first
 GRADES = ("best", "excellent", "good", "inaccuracy", "mistake", "blunder")
-# a move is graded by the first limit its loss stays under (Lichess: 10 / 20 / 30 points)
-LIMITS = (("excellent", 2), ("good", 10), ("inaccuracy", 20), ("mistake", 30))
+# a move is graded by the first limit its loss stays under. Lichess compares 0.1 / 0.2 / 0.3 on
+# its −1 … +1 scale (`winningChances` in modules/tree/src/main/Advice.scala): 5 / 10 / 15 points here
+LIMITS = (("excellent", 2), ("good", 5), ("inaccuracy", 10), ("mistake", 15))
 
 MATE = 100_000
 

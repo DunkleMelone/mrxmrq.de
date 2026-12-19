@@ -844,7 +844,7 @@ class ScriptedEngine:
 class AnalysisTest(unittest.TestCase):
     def test_grades_and_accuracy(self):
         r = chessanalysis.review(FOOLS_MATE, ScriptedEngine)
-        self.assertEqual([m["grade"] for m in r["moves"]], ["good", "best", "blunder", "best"])
+        self.assertEqual([m["grade"] for m in r["moves"]], ["inaccuracy", "best", "blunder", "best"])  # f3 costs 7 points
         self.assertEqual(r["positions"][4], {"cp": -chessanalysis.MATE, "mate": 0, "best": None, "bestSan": None})
         self.assertEqual(r["positions"][2]["bestSan"], "a3")
         self.assertEqual(r["counts"]["white"]["blunder"], 1)
@@ -857,7 +857,9 @@ class AnalysisTest(unittest.TestCase):
         self.assertAlmostEqual(chessanalysis.win_chance(chessanalysis.MATE), 100, places=3)
         self.assertAlmostEqual(chessanalysis.move_accuracy(0), 100, places=0)
         self.assertEqual(chessanalysis.move_accuracy(100), 0)
-        self.assertEqual([chessanalysis.grade(x, False) for x in (1, 5, 15, 25, 40)], ["excellent", "good", "inaccuracy", "mistake", "blunder"])
+        self.assertEqual([chessanalysis.grade(x, False) for x in (1, 3, 7, 12, 25)], ["excellent", "good", "inaccuracy", "mistake", "blunder"])
+        # the edges: from 5 an inaccuracy, from 10 a mistake, from 15 a blunder (Lichess)
+        self.assertEqual([chessanalysis.grade(x, False) for x in (4.9, 5, 9.9, 10, 14.9, 15)], ["good", "inaccuracy", "inaccuracy", "mistake", "mistake", "blunder"])
 
 
 class AnalysisApiTest(unittest.TestCase):

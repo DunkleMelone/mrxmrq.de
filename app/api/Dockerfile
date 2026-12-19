@@ -1,3 +1,17 @@
+# Stockfish (GPL-3.0-or-later) for the chess game review, built from the official source: Alpine
+# 3.24 has no package for it. A separate program, spoken to over UCI; only the binary is copied.
+FROM alpine:3.24 AS stockfish
+ARG STOCKFISH_TAG=sf_19
+# a baseline every x86-64 server of the last decade has; faster ones gain little for a game review
+ARG STOCKFISH_ARCH=x86-64-sse41-popcnt
+RUN apk add --no-cache g++ make wget
+WORKDIR /build
+RUN wget -qO- "https://github.com/official-stockfish/Stockfish/archive/refs/tags/${STOCKFISH_TAG}.tar.gz" | tar -xz --strip-components=1 \
+    && cd src \
+    && make -j"$(nproc)" build ARCH="${STOCKFISH_ARCH}" COMP=gcc \
+    && strip stockfish \
+    && ./stockfish bench 16 1 6 > /dev/null
+
 FROM python:3.12-alpine3.24
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -8,8 +22,9 @@ WORKDIR /app
 
 COPY api/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-# Stockfish (GPL-3.0-or-later) for the chess game review: a separate program, spoken to over UCI
-RUN apk add --no-cache stockfish
+# the engine from the build stage above; it needs the C++ runtime
+RUN apk add --no-cache libstdc++
+COPY --from=stockfish /build/src/stockfish /usr/local/bin/stockfish
 
 COPY api/main.py api/web.py api/errors.py api/db.py api/gamedb.py api/security.py api/limits.py api/admin.py \
      api/daily.py api/streaks.py api/boards.py api/games.py \
