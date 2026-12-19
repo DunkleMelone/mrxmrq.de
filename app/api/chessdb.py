@@ -147,6 +147,21 @@ def game(game_id: str) -> sqlite3.Row | None:
     return _one(f"SELECT g.*, {_NAMES} FROM chess_games g {_JOIN} WHERE g.id = ?", game_id)
 
 
+def analysis(game_id: str, version: int) -> dict | None:
+    """The stored review of a game, if there is one of this version."""
+    row = _one("SELECT data FROM chess_analyses WHERE game_id = ?", game_id)
+    data = json.loads(row["data"]) if row else None
+    return data if data and data.get("version") == version else None
+
+
+def save_analysis(game_id: str, data: dict, at_ms: int) -> None:
+    _run(
+        "INSERT INTO chess_analyses (game_id, data, created_ms) VALUES (?, ?, ?) "
+        "ON CONFLICT(game_id) DO UPDATE SET data = excluded.data, created_ms = excluded.created_ms",
+        game_id, json.dumps(data, separators=(",", ":")), at_ms,
+    )
+
+
 def active_games() -> list[sqlite3.Row]:
     return _all(f"SELECT g.*, {_NAMES} FROM chess_games g {_JOIN} WHERE g.status = 'active' ORDER BY g.created_ms")
 

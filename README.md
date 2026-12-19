@@ -155,6 +155,7 @@ Large parts of this project were written with AI assistance (Claude). I came up 
 - German block, item, mob, advancement and death message names from Mojang's language files (`app/stats-exporter/minecraft-de.json`)
 - Design inspired by [craftattack.one](https://craftattack.one/stats/)
 - Chess puzzles of the day, rated puzzles and Puzzle Rush from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), a selection in `app/api/chess-puzzle-pool.tsv`
+- Chess game review by [Stockfish](https://stockfishchess.org) (GPL-3.0-or-later, [source](https://github.com/official-stockfish/Stockfish)), Alpine's package in the API image, run on the server only; grading after the formulas Lichess publishes
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 

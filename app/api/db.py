@@ -467,6 +467,14 @@ MIGRATIONS = [
     CREATE INDEX chess_puzzle_attempts_user ON chess_puzzle_attempts(user_id, id);
     CREATE UNIQUE INDEX chess_puzzle_attempts_open ON chess_puzzle_attempts(user_id) WHERE status = 'open';
     """,
+    # chess game reviews: Stockfish's result per finished game, made once and kept with the game
+    """
+    CREATE TABLE chess_analyses (
+        game_id TEXT PRIMARY KEY REFERENCES chess_games(id) ON DELETE CASCADE,
+        data TEXT NOT NULL,
+        created_ms INTEGER NOT NULL
+    );
+    """,
 ]
 
 

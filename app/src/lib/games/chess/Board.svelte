@@ -21,6 +21,8 @@
 		lastMove = null,
 		check = null,
 		size = $bindable(0),
+		guides = [],
+		badge = null,
 		onmove
 	}: {
 		board: Board;
@@ -32,6 +34,10 @@
 		check?: number | null;
 		/** the board's width in px, as it snapped (for things that line up with it) */
 		size?: number;
+		/** arrows from outside (the engine's best move in the review), under the player's own */
+		guides?: { from: number; to: number }[];
+		/** a sign on a square (the grade of the last move in the review), `tone` its colour */
+		badge?: { sq: number; sign: string; tone: string; label: string } | null;
 		onmove?: (uci: string) => void;
 	} = $props();
 
@@ -280,11 +286,19 @@
 					<span class="piece" class:lifted={drag?.from === i && drag.moved}><Piece {piece} /></span>
 				{/if}
 				{#if target}<span class="hint" class:capture={!!piece}></span>{/if}
+				{#if badge?.sq === i}<span class="badge" style:--grade={badge.tone} title={badge.label}>{badge.sign}</span>{/if}
 			</button>
 		{/each}
 
-		{#if shown.length}
+		{#if shown.length || guides.length}
 			<svg class="notes" viewBox="0 0 8 8" aria-hidden="true">
+				{#each guides as arrow, k (k)}
+					{@const shape = arrowShape(arrow.from, arrow.to, orientation)}
+					<g class="arrow guide">
+						<polyline points={shape.line.join(' ')} />
+						<polygon points={shape.head.join(' ')} />
+					</g>
+				{/each}
 				{#each shown as arrow, k (k)}
 					{@const shape = arrowShape(arrow.from, arrow.to, orientation)}
 					<g class="arrow {arrow.note}">
@@ -426,6 +440,30 @@
 	.arrow {
 		color: #ffaa00;
 		opacity: 0.8;
+	}
+
+	.arrow.guide {
+		color: #5fa83a;
+	}
+
+	/* the grade of a move, as a round sign in the square's top right corner */
+	.badge {
+		position: absolute;
+		top: -6%;
+		right: -6%;
+		z-index: 5;
+		display: grid;
+		place-items: center;
+		width: 38%;
+		height: 38%;
+		border-radius: 50%;
+		background: var(--grade, #5fa83a);
+		box-shadow: 0 1px 0 2px rgb(0 0 0 / 0.25);
+		color: #fff;
+		font-size: max(9px, calc(var(--sq) * 0.19));
+		font-weight: 900;
+		line-height: 1;
+		pointer-events: none;
 	}
 
 	.arrow.green {

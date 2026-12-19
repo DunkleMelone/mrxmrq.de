@@ -20,6 +20,7 @@
 		squareIndex,
 		timeLabel
 	} from '$lib/games/chess/board';
+	import { analysisHref } from '$lib/games/chess/analysis';
 	import { ChessConnection, chessSeats, playHref, tournamentHref } from '$lib/games/chess/connection.svelte';
 	import MoveList from '$lib/games/chess/MoveList.svelte';
 	import PlayerBar from '$lib/games/chess/PlayerBar.svelte';
@@ -512,6 +513,9 @@
 								<a class="btn small" data-tone="grass" href="/games/chess/#gewertet">{tr('Neue Partie suchen', 'Find a new game')}</a>
 							{:else if v.tournament}
 								<a class="btn small" data-tone="grass" href={tournamentHref(v.tournament)}>{tr('Zum Turnier', 'To the tournament')}</a>
+							{/if}
+							{#if v.status === 'finished' && v.position.ply > 0}
+								<a class="btn small" data-tone="diamond" href={analysisHref(v.id)}>{tr('Partie analysieren', 'Review the game')}</a>
 							{/if}
 							<button class="btn small" onclick={() => (resultOpen = false)}>{tr('Brett ansehen', 'View the board')}</button>
 						</div>

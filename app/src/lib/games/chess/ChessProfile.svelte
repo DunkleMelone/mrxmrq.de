@@ -2,6 +2,7 @@
 	import { locale, tr } from '$lib/i18n';
 	import { st } from '$lib/server-text';
 	import { reveal } from '$lib/minecraft/reveal';
+	import { analysisHref } from './analysis';
 	import { MODE_LABELS, REASONS } from './board';
 	import { playHref, profileHref } from './connection.svelte';
 	import type { Profile } from './types';
@@ -125,8 +126,11 @@
 						<span class="delta num" class:up={(g.delta ?? 0) > 0} class:down={(g.delta ?? 0) < 0}>
 							{g.delta === null ? '' : `${g.delta > 0 ? '+' : g.delta < 0 ? '−' : '±'}${Math.abs(g.delta)}`}
 						</span>
-						{#if profile.own}<a class="watch" href={playHref(g.id)} aria-label={tr(`Partie gegen ${g.opponent} ansehen`, `View the game against ${g.opponent}`)}
-								>{tr('Ansehen', 'View')}</a
+						{#if profile.own}<span class="watch links"
+								><a href={playHref(g.id)} aria-label={tr(`Partie gegen ${g.opponent} ansehen`, `View the game against ${g.opponent}`)}>{tr('Ansehen', 'View')}</a
+								><a href={analysisHref(g.id)} aria-label={tr(`Partie gegen ${g.opponent} analysieren`, `Review the game against ${g.opponent}`)}
+									>{tr('Analyse', 'Review')}</a
+								></span
 							>{/if}
 					</li>
 				{/each}
@@ -361,6 +365,11 @@
 
 	.delta.down {
 		color: var(--redstone);
+	}
+
+	.links {
+		display: inline-flex;
+		gap: 10px;
 	}
 
 	.watch {

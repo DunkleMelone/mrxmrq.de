@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, StrictBool
 
+import chessanalysis
 import chessdb
 import chesstournament as cup
 import db
@@ -75,6 +76,8 @@ TOURNAMENT_NAME = re.compile(r"[^\x00-\x1f]{2,40}")
 MINUTE = 60
 limits = {
     "create_ip": Limiter(20, 60 * MINUTE),
+    # a review keeps the engine busy for a few seconds; the stored ones cost nothing
+    "analysis_ip": Limiter(12, 60 * MINUTE),
     "join_ip": Limiter(40, 15 * MINUTE),
 }
 
@@ -460,6 +463,43 @@ async def get_game(gid: str, request: Request):
     if side is None and not _may_watch(match, _session_id(request)):
         raise ApiError(403, "Diese Partie ist privat.")
     return {"game": match.view(match.color_of(side) if side else None, now_ms())}
+
+
+@router.get("/games/{gid}/analysis")
+async def get_analysis(gid: str, request: Request):
+    """The engine review of a finished game, for whoever may see the game: made on the first call
+    (a few seconds, one at a time), then read from the database."""
+    row = chessdb.game(gid)
+    if not row:
+        raise ApiError(404, "Diese Partie gibt es nicht.")
+    match = matches.get(gid) or _match_from_row(row, now_ms())
+    side = _seat((match.white, match.black), request.headers.get(TOKEN_HEADER, ""), _session_id(request))
+    if side is None and not _may_watch(match, _session_id(request)):
+        raise ApiError(403, "Diese Partie ist privat.")
+    if row["status"] != "finished":
+        raise ApiError(409, "Analysiert werden nur beendete Partien.")
+    view = match.view(match.color_of(side) if side else None, now_ms())
+    if data := chessdb.analysis(gid, chessanalysis.VERSION):
+        return {"game": view, "analysis": data}
+    if not chessanalysis.available():
+        raise ApiError(503, "Die Analyse ist gerade nicht verfügbar.")
+    ip = client_ip(request)
+    if wait := limits["analysis_ip"].blocked(ip):
+        raise too_many(wait)
+    limits["analysis_ip"].hit(ip)
+    moves = row["moves"].split()
+    data = await asyncio.to_thread(_review, gid, moves)
+    return {"game": view, "analysis": data}
+
+
+def _review(gid: str, moves: list[str]) -> dict:
+    with chessanalysis.lock:
+        # someone else may have made it while this one waited
+        if data := chessdb.analysis(gid, chessanalysis.VERSION):
+            return data
+        data = chessanalysis.review(moves, chessanalysis.stockfish)
+        chessdb.save_analysis(gid, data, now_ms())
+        return data
 
 
 # ---------- lobby HTTP ----------

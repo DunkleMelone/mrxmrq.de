@@ -811,3 +811,103 @@ class ChessApiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------- game review (Stockfish replaced by a scripted engine) ----------
+
+import chess.engine  # noqa: E402
+
+import chessanalysis  # noqa: E402
+
+FOOLS_MATE = ["f2f3", "e7e5", "g2g4", "d8h4"]
+
+
+class ScriptedEngine:
+    """Answers like Stockfish would, from a script per ply: White's score and the best move."""
+
+    SCORES = {0: chess.engine.Cp(20), 1: chess.engine.Cp(-60), 2: chess.engine.Cp(-50), 3: chess.engine.Mate(-1)}
+    BEST = {1: "e7e5", 3: "d8h4"}
+    opened = 0
+
+    def __init__(self):
+        ScriptedEngine.opened += 1
+
+    def analyse(self, board, limit):
+        ply = len(board.move_stack)
+        best = chess.Move.from_uci(self.BEST[ply]) if ply in self.BEST else sorted(board.legal_moves, key=str)[0]
+        return {"score": chess.engine.PovScore(self.SCORES[ply], chess.WHITE), "pv": [best]}
+
+    def quit(self):
+        pass
+
+
+class AnalysisTest(unittest.TestCase):
+    def test_grades_and_accuracy(self):
+        r = chessanalysis.review(FOOLS_MATE, ScriptedEngine)
+        self.assertEqual([m["grade"] for m in r["moves"]], ["good", "best", "blunder", "best"])
+        self.assertEqual(r["positions"][4], {"cp": -chessanalysis.MATE, "mate": 0, "best": None, "bestSan": None})
+        self.assertEqual(r["positions"][2]["bestSan"], "a3")
+        self.assertEqual(r["counts"]["white"]["blunder"], 1)
+        self.assertGreater(r["accuracy"]["black"], 95)
+        self.assertLess(r["accuracy"]["white"], 60)
+
+    def test_formulas(self):
+        self.assertAlmostEqual(chessanalysis.win_chance(0), 50)
+        self.assertGreater(chessanalysis.win_chance(300), 75)
+        self.assertAlmostEqual(chessanalysis.win_chance(chessanalysis.MATE), 100, places=3)
+        self.assertAlmostEqual(chessanalysis.move_accuracy(0), 100, places=0)
+        self.assertEqual(chessanalysis.move_accuracy(100), 0)
+        self.assertEqual([chessanalysis.grade(x, False) for x in (1, 5, 15, 25, 40)], ["excellent", "good", "inaccuracy", "mistake", "blunder"])
+
+
+class AnalysisApiTest(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch.object(db, "close"))
+        for limiter in [*main.limits.values(), *chessroutes.limits.values()]:
+            limiter._hits.clear()
+        chessroutes.matches.clear()
+        self.enterContext(mock.patch.object(chessanalysis, "stockfish", ScriptedEngine))
+        self.enterContext(mock.patch.object(chessanalysis, "available", lambda: True))
+        ScriptedEngine.opened = 0
+
+    def tearDown(self):
+        db._run("DELETE FROM chess_games")
+        for user in db.list_users():
+            db.delete_user(user["id"])
+
+    def account(self, name: str) -> TestClient:
+        client = TestClient(main.app)
+        res = client.post("/api/register", json={"name": name, "password": PASSWORD, "adult": True})
+        self.assertEqual(res.status_code, 201, res.text)
+        return client
+
+    def stored(self, gid: str, status: str = "finished") -> None:
+        a, b = db.user_by_name("Anna")["id"], db.user_by_name("Ben")["id"]
+        db._run(
+            "INSERT INTO chess_games (id, mode, rated, status, white_id, black_id, moves, result, reason, created_ms, finished_ms) "
+            "VALUES (?, 'casual', 0, ?, ?, ?, ?, '0-1', 'checkmate', 1, 2)",
+            gid, status, a, b, " ".join(FOOLS_MATE),
+        )
+
+    def test_review_once_for_the_players_only(self):
+        anna, ben = self.account("Anna"), self.account("Ben")
+        self.stored("AN1")
+        res = anna.get("/api/chess/games/AN1/analysis")
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual(body["game"]["you"], "white")
+        self.assertEqual(body["analysis"]["moves"][2]["grade"], "blunder")
+        # stored: the second look (by the other player) doesn't start the engine again
+        self.assertEqual(ben.get("/api/chess/games/AN1/analysis").json()["analysis"], body["analysis"])
+        self.assertEqual(ScriptedEngine.opened, 1)
+        self.assertEqual(TestClient(main.app).get("/api/chess/games/AN1/analysis").status_code, 403)
+        self.assertEqual(self.account("Cleo").get("/api/chess/games/AN1/analysis").status_code, 403)
+        self.assertEqual(anna.get("/api/chess/games/NOPE/analysis").status_code, 404)
+
+    def test_only_finished_games_and_only_with_an_engine(self):
+        anna, _ = self.account("Anna"), self.account("Ben")
+        self.stored("AN2", status="active")
+        self.assertEqual(anna.get("/api/chess/games/AN2/analysis").status_code, 409)
+        self.stored("AN3")
+        with mock.patch.object(chessanalysis, "available", lambda: False):
+            self.assertEqual(anna.get("/api/chess/games/AN3/analysis").status_code, 503)
